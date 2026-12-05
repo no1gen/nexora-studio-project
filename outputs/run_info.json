@@ -1,0 +1,27 @@
+{
+  "dates": {
+    "pre": "2020-04-23T01:30Z (Sentinel-1A, rel. orbit 151 descending)",
+    "post": "2020-05-05T01:30Z (Sentinel-1A, rel. orbit 151 descending)",
+    "breach": "2020-05-01"
+  },
+  "crs": "EPSG:32642",
+  "pixel_m": 10.0,
+  "aoi_ha": 87612.5,
+  "parameters": {
+    "lee_window": 5,
+    "lee_enl": 4.4,
+    "drop_db": -3.0,
+    "post_vv_max_db": -12.0,
+    "post_vh_max_db": -18.7,
+    "perm_water_buffer_px": 2,
+    "min_patch_px": 50,
+    "max_hole_px": 50
+  },
+  "flood_patches": 777,
+  "priority_locations": 13,
+  "uncertain_single_pol_ha": 896.7,
+  "otsu_post_event_thresholds_db": {
+    "post_vv_db": -12.02,
+    "post_vh_db": -18.72
+  }
+}

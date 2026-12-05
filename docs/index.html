@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sardoba Flood Impact Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --bg: #0a1020; --panel: #111a2e; --panel-2: #18233c; --line: #25324f;
+    --text: #e8eefb; --muted: #93a3c4; --flood: #00aeef; --crop: #ff9f1c;
+    --perm: #3b5bdb; --unc: #fadc3c; --ok: #37d67a; --bad: #ff5d5d; --fp: #e056fd;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; }
+  #panel { width: 420px; flex: none; height: 100%; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); }
+  header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 4px; font-size: 18px; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .dates { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; color: var(--muted); }
+  .chip b { color: var(--text); font-weight: 600; }
+  nav { display: flex; border-bottom: 1px solid var(--line); }
+  nav button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 10px 4px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  nav button.on { color: var(--text); border-bottom-color: var(--flood); }
+  .tab { display: none; padding: 14px 18px 24px; overflow-y: auto; flex: 1; }
+  .tab.on { display: block; }
+  h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin: 18px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .card .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .card .u { font-size: 12px; color: var(--muted); margin-left: 3px; }
+  .card .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .card .tag { display: inline-block; margin-top: 5px; font-size: 10.5px; color: var(--crop); border: 1px solid #5a4420; border-radius: 4px; padding: 0 5px; }
+  .note { background: #1b2437; border-left: 3px solid var(--unc); padding: 8px 10px; border-radius: 4px; color: #cdd7ee; font-size: 12.5px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  label.row { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(255,255,255,.25); }
+  .sw.dot { border-radius: 50%; }
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .seg button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .seg button.on { border-color: var(--flood); background: #10314a; }
+  .prio { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; }
+  .prio:hover { border-color: var(--flood); }
+  .prio .top { display: flex; align-items: center; gap: 8px; }
+  .rank { width: 24px; height: 24px; border-radius: 50%; background: var(--flood); color: #00131c; font-weight: 700; font-size: 12px; display: grid; place-items: center; flex: none; }
+  .prio .type { font-weight: 600; text-transform: capitalize; }
+  .prio .conf { margin-left: auto; font-size: 11px; border-radius: 4px; padding: 1px 6px; border: 1px solid var(--line); }
+  .conf.high { color: var(--ok); } .conf.medium { color: var(--crop); } .conf.uncertain { color: var(--unc); }
+  .prio p { margin: 5px 0 0; color: #c6d1ea; font-size: 12.5px; }
+  .prio small { color: var(--muted); }
+  ol.steps { padding-left: 18px; margin: 0; } ol.steps li { margin-bottom: 7px; }
+  code { background: #0d1526; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
+  .bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
+  .bar div { display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #06101c; }
+  #map { flex: 1; height: 100%; background: #05080f; position: relative; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
+  .leaflet-popup-content { margin: 10px 12px; font-size: 12.5px; }
+  .leaflet-popup-content b { color: #fff; }
+  .pin { background: var(--flood); color: #00131c; border: 2px solid #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 800; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .pin.uncertain { background: var(--unc); } .pin.settlement_edge { background: #ff7ab6; } .pin.cropland { background: var(--crop); }
+  #swipe { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; z-index: 800; cursor: ew-resize; display: none; box-shadow: 0 0 6px rgba(0,0,0,.7); }
+  #swipe::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #111; font-size: 11px; padding: 6px 7px; border-radius: 14px; white-space: nowrap; }
+  .swlabel { position: absolute; top: 12px; z-index: 800; background: rgba(8,14,28,.85); border: 1px solid var(--line); padding: 5px 10px; border-radius: 6px; font-size: 12.5px; display: none; pointer-events: none; }
+  #lblPre { left: 56px; } #lblPost { right: 12px; }
+  @media (max-width: 820px) { body { flex-direction: column-reverse; } #panel { width: 100%; height: 52%; border-right: 0; border-top: 1px solid var(--line); } #map { height: 48%; } }
+</style>
+</head>
+<body>
+<aside id="panel">
+  <header>
+    <h1>Sardoba Dam Breach &middot; Flood Impact</h1>
+    <p>Likely new flooding and potentially exposed assets, Syrdarya Region, Uzbekistan</p>
+    <div class="dates">
+      <span class="chip">Breach <b>1 May 2020</b></span>
+      <span class="chip">SAR pre <b>23 Apr 2020</b></span>
+      <span class="chip">SAR post <b>5 May 2020</b></span>
+    </div>
+  </header>
+  <nav>
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="layers">Layers</button>
+    <button data-tab="priority">Priority</button>
+    <button data-tab="check">Sample check</button>
+    <button data-tab="method">Method</button>
+  </nav>
+
+  <section class="tab on" id="overview">
+    <h2>Required numbers (inside pilot boundary)</h2>
+    <div class="cards" id="cards"></div>
+    <div class="note">An asset inside the mapped flood footprint is <b>potentially exposed</b>. This does not establish confirmed damage, road closure, or the presence of people. The map shows conditions on 5 May, four days after the breach, not necessarily the peak.</div>
+    <h2>Exposed roads by OSM highway class</h2>
+    <table id="roadsTable"></table>
+    <h2>Evidence</h2>
+    <div class="seg" id="quick"></div>
+  </section>
+
+  <section class="tab" id="layers">
+    <h2>Radar evidence (Sentinel-1A VV, 10 m)</h2>
+    <div class="seg" id="sarSeg"></div>
+    <p style="color:var(--muted);font-size:12px;margin:8px 0 0">Water is dark on radar. In the change composite, red means bright before and dark after: new water.</p>
+    <h2>Result layers</h2>
+    <div id="toggles"></div>
+    <h2>Basemap</h2>
+    <div class="seg" id="baseSeg"></div>
+  </section>
+
+  <section class="tab" id="priority">
+    <h2>Inspect first</h2>
+    <div id="prioList"></div>
+  </section>
+
+  <section class="tab" id="check">
+    <h2>36 validation points, 5 exclusive categories</h2>
+    <div class="bar" id="valBar"></div>
+    <table id="valCounts"></table>
+    <div class="note">Counts describe this checked sample only. They are not an area-wide accuracy estimate. Thresholds were chosen on the 10 development points and were not tuned on these 36. Reference labels come from Sentinel-2 on 4 May; the radar pass is 5 May, so water may have moved in between.</div>
+    <h2>Per-point results</h2>
+    <table id="valTable"></table>
+  </section>
+
+  <section class="tab" id="method">
+    <h2>How the flood boundary was identified</h2>
+    <ol class="steps" id="steps"></ol>
+    <h2>Parameters used in this run</h2>
+    <table id="params"></table>
+    <h2>Known sources of error</h2>
+    <ol class="steps">
+      <li><b>Missed flooding</b> under vegetation and between buildings: double bounce keeps the radar signal bright over water.</li>
+      <li><b>Wet irrigated soil</b> in May can darken one polarisation. Requiring both VV and VH limits this; single-polarisation patches are shown as uncertain zones.</li>
+      <li><b>Smooth dry surfaces</b> (asphalt, bare flat soil) are dark in both dates, so the change rule ignores them.</li>
+      <li><b>Timing</b>: 5 May is four days after the breach. Water that had already drained is not mapped.</li>
+      <li><b>Roads</b>: OSM geometry is current, not May 2020, so road totals are indicative.</li>
+    </ol>
+    <h2>Data</h2>
+    <p style="color:var(--muted);font-size:12.5px">Copernicus Sentinel-1A GRD RTC (rel. orbit 151), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads. All areas and lengths computed in EPSG:32642 on the 10 m grid.</p>
+  </section>
+</aside>
+
+<main id="map">
+  <div id="swipe"></div>
+  <div class="swlabel" id="lblPre">PRE &middot; 23 Apr 2020</div>
+  <div class="swlabel" id="lblPost">POST &middot; 5 May 2020</div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.FLOOD_DATA;
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? n.className = v : k === 'text' ? n.textContent = v : n.setAttribute(k, v);
+  kids.forEach(k => n.append(k));
+  return n;
+};
+const fmt = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------------- map ----------------
+const map = L.map('map', { zoomControl: true, preferCanvas: true }).fitBounds(D.bounds);
+['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
+const bases = {
+  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, attribution: 'Esri World Imagery' }),
+  Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
+  Dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }),
+  None: L.layerGroup(),
+};
+const img = (file, opacity = 1, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
+const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar'), change: img('sar_change.webp', 1, 'sar') };
+
+const roadColor = (h) => ({ trunk: '#ff3b3b', trunk_link: '#ff3b3b', primary: '#ff6b3b', secondary: '#ffa13b', tertiary: '#ffd23b' }[h] || '#ffffff');
+const catColor = { correctly_detected_flooding: '#37d67a', missed_flooding: '#ff5d5d', false_positives: '#e056fd', correctly_non_flooded: '#cfd8ea', uncertain_cases: '#fadc3c' };
+const catName = { correctly_detected_flooding: 'Correctly detected flooding', false_positives: 'False positives', missed_flooding: 'Missed flooding', correctly_non_flooded: 'Correctly non-flooded', uncertain_cases: 'Uncertain cases' };
+
+const prioMarkers = {};
+const layers = {
+  flood: { name: 'Likely new flooding', color: '#00aeef', on: true, layer: img('flood.png', 0.75) },
+  crop: { name: 'Potentially exposed cropland', color: '#ff9f1c', on: false, layer: img('cropland_exposed.png', 0.8) },
+  perm: { name: 'Permanent water (excluded)', color: '#14286e', on: true, layer: img('permanent_water.png', 0.85) },
+  unc: { name: 'Uncertain zones (one polarisation only)', color: '#fadc3c', on: false, layer: img('uncertain.png', 0.8) },
+  roadsExp: { name: 'Potentially exposed roads', color: '#ff3b3b', on: true, layer: L.geoJSON(D.exposed_roads, { pane: 'vec', style: f => ({ color: roadColor(f.properties.highway), weight: f.properties.is_drivable ? 3.5 : 2, opacity: .95, dashArray: f.properties.is_drivable ? null : '4 4' }), onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)}</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside flood footprint<br>${f.properties.is_drivable ? 'Drivable class' : 'Not counted as drivable'} &middot; indicative`) }) },
+  roadsAll: { name: 'Major road network (context)', color: '#8fa0c0', on: false, layer: L.geoJSON(D.all_roads, { pane: 'vec', style: { color: '#8fa0c0', weight: 1.5, opacity: .8 } }) },
+  aoi: { name: 'Pilot boundary', color: 'transparent', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2, fill: false, dashArray: '6 5' } }) },
+  prio: { name: 'Priority inspection locations', color: '#00aeef', dot: true, on: true, layer: L.layerGroup(D.priority.map(p => {
+      const m = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin ${esc(p.asset_type)}">${p.priority_rank}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+        .bindPopup(`<b>${esc(p.location_id)} &middot; rank ${p.priority_rank}</b><br>${esc(p.priority_reason)}<br><i>Confidence: ${esc(p.confidence)}</i><br><small>${esc(p.notes)}</small><br><small>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</small>`);
+      prioMarkers[p.location_id] = m; return m; })) },
+  val: { name: 'Validation points (36)', color: '#37d67a', dot: true, on: false, layer: L.layerGroup(D.validation.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 7, color: '#06101c', weight: 1.5, fillColor: catColor[v.category], fillOpacity: 1 })
+      .bindPopup(`<b>${esc(v.point_id)}</b> &middot; ${esc(catName[v.category])}<br>Reference: ${esc(v.suggested_label)} &middot; Map: ${esc(v.model_output)}<br>&Delta;VV ${v.d_vv_db} dB &middot; &Delta;VH ${v.d_vh_db} dB<br>S2 MNDWI ${v.s2_pre_mndwi} &rarr; ${v.s2_post_mndwi}`))) },
+  dev: { name: 'Development points (10, used for tuning)', color: '#b197fc', dot: true, on: false, layer: L.layerGroup(D.dev.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 6, color: '#06101c', weight: 1.5, fillColor: '#b197fc', fillOpacity: 1 }).bindPopup(`<b>${esc(v.point_id)}</b><br>Label: ${esc(v.label)}`))) },
+};
+
+// ---------------- swipe (pre | post) ----------------
+const swipe = $('swipe'); let swipeOn = false, swipeFrac = 0.5;
+function clipSwipe() {
+  if (!swipeOn) return;
+  const mapRect = $('map').getBoundingClientRect(), x = mapRect.left + mapRect.width * swipeFrac;
+  swipe.style.left = (mapRect.width * swipeFrac - 2) + 'px';
+  for (const [key, side] of [['pre', 'L'], ['post', 'R']]) {
+    const im = sar[key].getElement(); if (!im) continue;
+    const r = im.getBoundingClientRect(), f = Math.min(100, Math.max(0, (x - r.left) / r.width * 100));
+    im.style.clipPath = side === 'L' ? `inset(0 ${100 - f}% 0 0)` : `inset(0 0 0 ${f}%)`;
+  }
+}
+swipe.addEventListener('pointerdown', (e) => {
+  swipe.setPointerCapture(e.pointerId); map.dragging.disable();
+  const move = (ev) => { const r = $('map').getBoundingClientRect(); swipeFrac = Math.min(.98, Math.max(.02, (ev.clientX - r.left) / r.width)); clipSwipe(); };
+  const up = () => { swipe.removeEventListener('pointermove', move); swipe.removeEventListener('pointerup', up); map.dragging.enable(); };
+  swipe.addEventListener('pointermove', move); swipe.addEventListener('pointerup', up);
+});
+map.on('move zoom zoomend moveend resize', clipSwipe);
+
+const sarModes = { none: 'No radar', pre: 'Pre: 23 Apr', post: 'Post: 5 May', swipe: 'Swipe pre | post', change: 'Change composite' };
+function setSar(mode) {
+  Object.values(sar).forEach(l => { map.removeLayer(l); });
+  swipeOn = mode === 'swipe';
+  swipe.style.display = $('lblPre').style.display = $('lblPost').style.display = swipeOn ? 'block' : 'none';
+  if (mode === 'swipe') { sar.pre.addTo(map); sar.post.addTo(map); requestAnimationFrame(clipSwipe); }
+  else if (sar[mode]) { sar[mode].addTo(map); const im = sar[mode].getElement(); if (im) im.style.clipPath = ''; }
+  document.querySelectorAll('[data-sar]').forEach(b => b.classList.toggle('on', b.dataset.sar === mode));
+}
+function setBase(name) {
+  Object.values(bases).forEach(l => map.removeLayer(l)); bases[name].addTo(map);
+  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('on', b.dataset.base === name));
+}
+function setLayer(key, on) {
+  layers[key].on = on; on ? layers[key].layer.addTo(map) : map.removeLayer(layers[key].layer);
+  const cb = document.querySelector(`[data-layer="${key}"]`); if (cb) cb.checked = on;
+}
+
+// ---------------- panel ----------------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === t));
+}
+
+const S = Object.fromEntries(D.summary.map(r => [r.metric, r]));
+[['likely_newly_flooded_area', 'Likely newly flooded area', 0, false],
+ ['potentially_exposed_cropland', 'Potentially exposed cropland', 0, false],
+ ['potentially_exposed_drivable_roads', 'Exposed drivable roads', 1, true],
+ ['potentially_exposed_all_roads', 'Exposed roads, all classes', 1, true]].forEach(([k, label, d, ind]) => {
+  const c = el('div', { class: 'card' }, el('span', { class: 'v', text: fmt(S[k].value, d) }), el('span', { class: 'u', text: S[k].unit }), el('div', { class: 'l', text: label }));
+  if (ind) c.append(el('span', { class: 'tag', text: 'indicative' }));
+  $('cards').append(c);
+});
+
+$('roadsTable').append(el('tr', {}, el('th', { text: 'highway' }), el('th', { text: 'drivable' }), el('th', { class: 'n', text: 'exposed km' })));
+D.roads_by_class.forEach(r => $('roadsTable').append(el('tr', {}, el('td', { text: r.highway }), el('td', { text: r.is_drivable ? 'yes' : 'no' }), el('td', { class: 'n', text: fmt(r.exposed_km, 2) }))));
+
+for (const [mode, label] of Object.entries(sarModes)) {
+  const b = el('button', { 'data-sar': mode, text: label }); b.onclick = () => setSar(mode); $('sarSeg').append(b);
+}
+[['swipe', 'Swipe pre | post radar'], ['change', 'Change composite'], ['none', 'Flood map only']].forEach(([mode, label]) => {
+  const b = el('button', { text: label }); b.onclick = () => { setSar(mode); if (mode !== 'none') setBase('None'); else setBase('Satellite'); }; $('quick').append(b);
+});
+Object.keys(bases).forEach(name => { const b = el('button', { 'data-base': name, text: name }); b.onclick = () => setBase(name); $('baseSeg').append(b); });
+for (const [key, L_] of Object.entries(layers)) {
+  const cb = el('input', { type: 'checkbox', 'data-layer': key }); cb.checked = L_.on; cb.onchange = () => setLayer(key, cb.checked);
+  const sw = el('span', { class: 'sw' + (L_.dot ? ' dot' : '') }); sw.style.background = L_.color; if (key === 'aoi') sw.style.border = '2px dashed #fff';
+  $('toggles').append(el('label', { class: 'row' }, cb, sw, el('span', { text: L_.name })));
+  if (L_.on) L_.layer.addTo(map);
+}
+
+D.priority.forEach(p => {
+  const card = el('div', { class: 'prio' },
+    el('div', { class: 'top' }, el('span', { class: 'rank', text: p.priority_rank }), el('span', { class: 'type', text: p.asset_type.replace('_', ' ') }), el('span', { class: 'conf ' + p.confidence, text: p.confidence })),
+    el('p', { text: p.priority_reason }), el('small', { text: `${p.location_id} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` }));
+  card.onclick = () => { setLayer('prio', true); map.flyTo([p.lat, p.lon], 14, { duration: .8 }); prioMarkers[p.location_id].openPopup(); };
+  $('prioList').append(card);
+});
+
+const order = ['correctly_detected_flooding', 'false_positives', 'missed_flooding', 'correctly_non_flooded', 'uncertain_cases'];
+const counts = Object.fromEntries(order.map(c => [c, D.validation.filter(v => v.category === c).length]));
+order.forEach(c => { if (!counts[c]) return; const d = el('div', { text: counts[c], title: catName[c] }); d.style.background = catColor[c]; d.style.flex = counts[c]; $('valBar').append(d); });
+$('valCounts').append(el('tr', {}, el('th', { text: 'Category' }), el('th', { text: 'Reference' }), el('th', { text: 'Map' }), el('th', { class: 'n', text: 'Count' })));
+const refMap = { correctly_detected_flooding: ['Flooded', 'Flooded'], false_positives: ['Non-flooded', 'Flooded'], missed_flooding: ['Flooded', 'Non-flooded'], correctly_non_flooded: ['Non-flooded', 'Non-flooded'], uncertain_cases: ['uncertain', 'Any'] };
+order.forEach(c => { const sw = el('span', { class: 'sw dot' }); sw.style.background = catColor[c]; sw.style.display = 'inline-block'; sw.style.marginRight = '6px';
+  $('valCounts').append(el('tr', {}, el('td', {}, sw, catName[c]), el('td', { text: refMap[c][0] }), el('td', { text: refMap[c][1] }), el('td', { class: 'n', text: counts[c] }))); });
+$('valCounts').append(el('tr', {}, el('td', { text: 'Total' }), el('td'), el('td'), el('td', { class: 'n', text: D.validation.length })));
+$('valTable').append(el('tr', {}, el('th', { text: 'Point' }), el('th', { text: 'Reference' }), el('th', { text: 'Map' }), el('th', { class: 'n', text: 'ΔVV' }), el('th', { class: 'n', text: 'ΔVH' })));
+D.validation.forEach(v => { const tr = el('tr', {}, el('td', { text: v.point_id }), el('td', { text: v.suggested_label }), el('td', { text: v.model_output }), el('td', { class: 'n', text: v.d_vv_db.toFixed(1) }), el('td', { class: 'n', text: v.d_vh_db.toFixed(1) }));
+  tr.style.cursor = 'pointer'; tr.firstChild.style.borderLeft = '3px solid ' + catColor[v.category]; tr.onclick = () => { setLayer('val', true); map.flyTo([v.lat, v.lon], 14, { duration: .8 }); }; $('valTable').append(tr); });
+
+const P = D.run.parameters;
+[`<b>Speckle filter.</b> Lee filter, ${P.lee_window}&times;${P.lee_window} window, on pre and post VV and VH.`,
+ `<b>Directional change.</b> Difference = post minus pre in dB. A pixel is a candidate only if backscatter <b>dropped</b> by at least ${Math.abs(P.drop_db)} dB (power at least halved).`,
+ `<b>Looks like water afterwards.</b> Post-event VV &le; ${P.post_vv_max_db} dB and VH &le; ${P.post_vh_max_db} dB (Otsu thresholds of the post image).`,
+ `<b>Both polarisations must agree.</b> VV and VH each pass steps 2 and 3. Where only one passes, the pixel is an uncertain zone and is not counted.`,
+ `<b>Permanent water removed.</b> <code>permanent_water_mask == 1</code> plus a ${P.perm_water_buffer_px * 10} m shoreline guard. The reservoir drawdown raises backscatter, so the drop rule never counts it.`,
+ `<b>Clean-up.</b> 3&times;3 opening, patches under ${P.min_patch_px / 100} ha removed, holes under ${P.max_hole_px / 100} ha filled.`,
+ `<b>Exposure.</b> Flood mask &times; ESA WorldCover 2020 cropland; OSM road lines clipped to the flood polygons, length of the clipped part only. Everything in EPSG:32642.`,
+].forEach(h => { const li = document.createElement('li'); li.innerHTML = h; $('steps').append(li); });
+Object.entries(P).forEach(([k, v]) => $('params').append(el('tr', {}, el('td', {}, el('code', { text: k })), el('td', { class: 'n', text: v }))));
+$('params').append(el('tr', {}, el('td', { text: 'Pilot area' }), el('td', { class: 'n', text: fmt(D.run.aoi_ha) + ' ha' })));
+$('params').append(el('tr', {}, el('td', { text: 'Uncertain single-polarisation area' }), el('td', { class: 'n', text: fmt(D.run.uncertain_single_pol_ha) + ' ha' })));
+
+setBase('Satellite'); setSar('none');
+L.control.scale({ imperial: false }).addTo(map);
+</script>
+</body>
+</html>

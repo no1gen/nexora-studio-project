@@ -1,0 +1,11 @@
+point_id,label,model_output
+DEV-01,flooded,flooded
+DEV-02,flooded,non_flooded
+DEV-03,flooded,flooded
+DEV-04,flooded,flooded
+DEV-05,flooded,flooded
+DEV-06,non_flooded,non_flooded
+DEV-07,non_flooded,non_flooded
+DEV-08,non_flooded,non_flooded
+DEV-09,non_flooded,non_flooded
+DEV-10,uncertain,non_flooded

@@ -1,0 +1,10 @@
+# data pack must not be committed
+data/
+data_download/
+*.zip
+.venv/
+__pycache__/
+.DS_Store
+.remember/
+.claude/
+.env*

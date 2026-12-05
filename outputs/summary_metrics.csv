@@ -1,0 +1,10 @@
+metric,value,unit,notes
+likely_newly_flooded_area,8954.9,ha,permanent_water_mask == 1 (+20 m shoreline guard) excluded; directional backscatter decrease so reservoir drawdown is not counted; S1A 2020-04-23 vs 2020-05-05
+potentially_exposed_cropland,4554.8,ha,"flood mask x cropland_mask_2020.tif (ESA WorldCover 2020 class 40, matches event year)"
+potentially_exposed_drivable_roads,28.22,km,"osm_roads.gpkg is_drivable == True, clipped to flood extent (indicative: current OSM geometry postdates May 2020)"
+potentially_exposed_all_roads,71.14,km,"all OSM highway classes, clipped to flood extent (indicative: current OSM geometry postdates May 2020)"
+diag_correctly_detected_flooding,9.0,count,"Reference=flooded / Map=flooded (36 validation points, not used for tuning)"
+diag_false_positives,0.0,count,Reference=non_flooded / Map=flooded
+diag_missed_flooding,5.0,count,Reference=flooded / Map=non_flooded
+diag_correctly_non_flooded,14.0,count,Reference=non_flooded / Map=non_flooded
+diag_uncertain_cases,8.0,count,Reference label = uncertain (any map output)
