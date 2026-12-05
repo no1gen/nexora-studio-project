@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood Impact Analysis - Nexora Studio - Uzspace Hackathon 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M4.2 19.5c3.2-2.6 6.4-2.6 9.6 0s6.4 2.6 9.6 0 4.6-2.2 6.4-1.4A13 13 0 0 1 4.2 19.5z" fill="var(--brand)"/></svg>
+    <div><a class="home" href="index.html" title="About this project"><b id="brandName"></b></a><h1>Flood Impact Analysis · Nexora Studio · Uzspace Hackathon 2026</h1></div>
+  </div>
+  <div class="when" aria-label="Timeline">
+    <span><b>23 Apr 2020</b> radar image before</span><i></i>
+    <span class="breach"><b>1 May 2020</b> dam breach</span><i></i>
+    <span><b>5 May 2020</b> radar image after, day 4</span>
+  </div>
+</header>
+
+<aside id="side">
+  <div class="tabs" role="tablist">
+    <button data-tab="ov" class="on">Overview</button>
+    <button data-tab="prio">Priorities</button>
+    <button data-tab="val">Accuracy</button>
+    <button data-tab="mth">How it works</button>
+  </div>
+  <div class="pane on" id="ov"></div>
+  <div class="pane" id="prio"></div>
+  <div class="pane" id="val"></div>
+  <div class="pane" id="mth"></div>
+</aside>
+
+<main id="mapwrap">
+  <div id="map"></div>
+  <div class="mapui" id="views" role="group" aria-label="Map view"></div>
+  <button class="mapui" id="layersBtn" aria-expanded="false" aria-controls="layersBox">Layers</button>
+  <div class="mapui" id="layersBox" hidden></div>
+  <div class="mapui" id="legend"></div>
+  <div class="mapui" id="hint">Click the map to check any point</div>
+  <div id="swipe"></div>
+  <div class="side" id="sideL" style="left:12px">Before · 23 Apr 2020</div>
+  <div class="side" id="sideR" style="right:12px">After · 5 May 2020</div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -3,50 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flood Impact Analysis - Nexora Studio - Uzspace Hackathon 2026</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<title>Mirob · See where the water went</title>
+<meta name="description" content="Mirob maps the flood after the Sardoba dam breach of 1 May 2020 from satellite radar, and shows which fields and roads the water reached.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
-<header id="top">
-  <div class="brand">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M4.2 19.5c3.2-2.6 6.4-2.6 9.6 0s6.4 2.6 9.6 0 4.6-2.2 6.4-1.4A13 13 0 0 1 4.2 19.5z" fill="var(--brand)"/></svg>
-    <div><b id="brandName"></b><h1>Flood Impact Analysis · Nexora Studio · Uzspace Hackathon 2026</h1></div>
+
+<header class="hero">
+  <nav class="nav" aria-label="Main">
+    <a class="logo" href="#top" id="top">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M4.2 19.5c3.2-2.6 6.4-2.6 9.6 0s6.4 2.6 9.6 0 4.6-2.2 6.4-1.4A13 13 0 0 1 4.2 19.5z" fill="currentColor"/></svg>
+      Mirob
+    </a>
+    <div class="links">
+      <a href="#what">What it is</a>
+      <a href="#compare">Before and after</a>
+      <a href="#how">How it works</a>
+      <a href="#sure">How sure</a>
+    </div>
+    <a class="btn small" href="dashboard.html">Open the dashboard</a>
+  </nav>
+
+  <div class="hero-text">
+    <h1>See where the water went.</h1>
+    <p>On 1 May 2020 the Sardoba dam in Uzbekistan broke. Mirob reads two satellite radar images and maps the new water, the fields and roads inside it, and the places to check first.</p>
+    <div class="actions">
+      <a class="btn" href="dashboard.html">Open the dashboard</a>
+      <a class="text-link" href="#what">What am I looking at?</a>
+    </div>
   </div>
-  <div class="when" aria-label="Timeline">
-    <span><b>23 Apr 2020</b> radar image before</span><i></i>
-    <span class="breach"><b>1 May 2020</b> dam breach</span><i></i>
-    <span><b>5 May 2020</b> radar image after, day 4</span>
-  </div>
+
+  <figure class="hero-img">
+    <img src="landing/radar_after.webp" alt="Satellite radar image of farmland on 5 May 2020. The right half is dark: it is under water." width="1600" height="1000">
+    <img class="before" src="landing/radar_before.webp" alt="" width="1600" height="1000">
+    <img class="water" src="landing/flood.png" alt="" width="1600" height="1000">
+    <figcaption>
+      <span class="date"><span class="d1">23 April 2020 · before</span><span class="d2">5 May 2020 · four days after</span></span>
+      <span>Satellite radar, 20 km across. Blue is new water.</span>
+    </figcaption>
+  </figure>
 </header>
 
-<aside id="side">
-  <div class="tabs" role="tablist">
-    <button data-tab="ov" class="on">Overview</button>
-    <button data-tab="prio">Priorities</button>
-    <button data-tab="val">Accuracy</button>
-    <button data-tab="mth">How it works</button>
-  </div>
-  <div class="pane on" id="ov"></div>
-  <div class="pane" id="prio"></div>
-  <div class="pane" id="val"></div>
-  <div class="pane" id="mth"></div>
-</aside>
+<main>
+  <section class="what" id="what">
+    <div>
+      <h2>What is Mirob?</h2>
+      <p class="lead">A web app for the first days after a flood, when nobody yet knows how far the water spread.</p>
+      <p>Ground reports are slow and cover only part of the area. A radar satellite sees the whole plain at once, at night and through clouds. Mirob turns that picture into a map anyone can read.</p>
+      <p class="aside">A <i>mirob</i> is the person in a Central Asian village who shares out irrigation water and knows where it flows.</p>
+    </div>
+    <dl class="questions">
+      <div><dt>Where is the new water?</dt><dd>A flood map with rivers, canals and the reservoir taken out, so only new water is counted.</dd></div>
+      <div><dt>What did it reach?</dt><dd>The cropland and the roads inside the water, in hectares and kilometres.</dd></div>
+      <div><dt>Where should teams go first?</dt><dd><span data-n="places">13</span> places ranked for field checks: flooded main roads, settlements at the water edge, the largest flooded fields.</dd></div>
+    </dl>
+  </section>
 
-<main id="mapwrap">
-  <div id="map"></div>
-  <div class="mapui" id="views" role="group" aria-label="Map view"></div>
-  <button class="mapui" id="layersBtn" aria-expanded="false" aria-controls="layersBox">Layers</button>
-  <div class="mapui" id="layersBox" hidden></div>
-  <div class="mapui" id="legend"></div>
-  <div class="mapui" id="hint">Click the map to check any point</div>
-  <div id="swipe"></div>
-  <div class="side" id="sideL" style="left:12px">Before · 23 Apr 2020</div>
-  <div class="side" id="sideR" style="right:12px">After · 5 May 2020</div>
+  <section class="compare" id="compare">
+    <div class="wrap">
+    <div class="head">
+      <h2>Before and after, from space</h2>
+      <p>Radar sees smooth water as dark. Drag across the picture: fields that were bright on 23 April are dark on 5 May.</p>
+    </div>
+    <div class="cmp" id="cmp" style="--x: 50%">
+      <img src="landing/radar_after.webp" alt="Radar image, 5 May 2020: a large dark flooded area on the right." width="1600" height="1000" loading="lazy">
+      <img class="water" src="landing/flood.png" alt="" width="1600" height="1000" loading="lazy" hidden>
+      <img class="top" src="landing/radar_before.webp" alt="Radar image, 23 April 2020: bright fields everywhere." width="1600" height="1000" loading="lazy">
+      <span class="tag l">Before · 23 Apr 2020</span>
+      <span class="tag r">After · 5 May 2020</span>
+      <div class="bar" aria-hidden="true"></div>
+      <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide to compare the radar image before and after the breach">
+    </div>
+    <label class="switch"><input type="checkbox" id="showWater"> Show the water Mirob mapped, on the "after" side</label>
+    </div>
+  </section>
+
+  <section class="reached" id="reached">
+    <div class="wrap">
+    <h2>What the flood reached</h2>
+    <p class="fact"><b><span data-n="flood_ha">8,955</span> hectares</b> of land went under new water. That is <span data-n="flood_pct">10</span>% of the study area.</p>
+    <p class="fact"><b><span data-n="crop_ha">4,555</span> hectares</b> of it is cropland.</p>
+    <p class="fact"><b><span data-n="drv_km">28.2</span> km</b> of drivable roads lie inside the water.</p>
+    <p class="fact"><b><span data-n="all_km">71.1</span> km</b> when field tracks and paths are counted too.</p>
+    <p class="small">Measured inside the pilot area, four days after the breach. These are fields and roads <b>potentially exposed</b> to water: a satellite cannot confirm damage or a closed road. Road figures are estimates, because the road map is current, not from 2020.</p>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="wrap">
+    <h2>How it works</h2>
+    <ol>
+      <li><h3>Compare two radar images</h3><p>Same satellite, same orbit, 23 April and 5 May 2020. Where the signal fell by half or more, something changed on the ground.</p></li>
+      <li><h3>Keep only new water</h3><p>The place must look like water afterwards, in both radar channels. Rivers, canals and the reservoir are removed.</p></li>
+      <li><h3>Measure what is inside</h3><p>The water is laid over a cropland map and a road map. Roads are cut at the water edge and only the part inside is counted.</p></li>
+    </ol>
+    </div>
+  </section>
+
+  <section class="sure" id="sure">
+    <div>
+      <h2>How sure are we?</h2>
+      <p class="lead">The map is cautious. In our check it never called dry land flooded, and it missed some water.</p>
+      <p>The organisers supplied 36 points where a second satellite shows whether there was water. We compared our map with them after the method was fixed.</p>
+    </div>
+    <ul class="tally">
+      <li><b data-n="tp">9</b> flooded points found</li>
+      <li><b data-n="fn">5</b> flooded points missed</li>
+      <li><b data-n="fp">0</b> false alarms</li>
+      <li><b data-n="tn">14</b> dry points, correct</li>
+      <li><b data-n="un">8</b> points where the reference itself is unsure</li>
+    </ul>
+    <p class="small">This is a check of 36 points, not an accuracy score for the whole map. Radar struggles with water under crops and between houses. The image is from day four, so water that drained earlier is not shown.</p>
+  </section>
+
+  <section class="open">
+    <h2>The dashboard</h2>
+    <p>Switch between the flood map and the raw radar images. Click any point to see why it was, or was not, marked as water. Read the ranked list of places to inspect, and download every layer.</p>
+    <a class="btn" href="dashboard.html">Open the dashboard</a>
+  </section>
 </main>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<footer>
+  <p><b>Mirob</b> by Nexora Studio. Uzspace Hackathon 2026, Challenge 1: Flood Impact Analysis.</p>
+  <p>Contains modified Copernicus Sentinel data [2020]. ESA WorldCover 2020, EC JRC Global Surface Water, OpenStreetMap contributors.</p>
+  <p><a href="https://github.com/no1gen/sardoba-flood-impact">Code, data sources and method on GitHub</a></p>
+</footer>
+
 <script src="data.js"></script>
-<script src="app.js"></script>
+<script src="landing.js"></script>
 </body>
 </html>

@@ -130,6 +130,23 @@ def export_geojson() -> dict:
     return sizes
 
 
+def save_landing_images(res: dict) -> None:
+    """Pictures for the landing page: the north-east part of the area, where most of the flooding is.
+
+    Cut straight from the 10 m analysis grid (no reprojection), 20 km x 12.5 km, saved at 1600 x 1000.
+    """
+    out = DOCS / "landing"
+    out.mkdir(parents=True, exist_ok=True)
+    rows, cols = slice(0, 1250), slice(res["flood"].shape[1] - 2000, res["flood"].shape[1])
+    size = (1600, 1000)
+    for name, db in (("before", res["pre_vv"]), ("after", res["post_vv"])):
+        grey = np.nan_to_num(stretch(db[rows, cols], -25, -3)).astype("uint8")
+        Image.fromarray(grey, "L").resize(size, Image.LANCZOS).save(out / f"radar_{name}.webp", quality=80, method=4)
+    water = np.zeros((1250, 2000, 4), dtype="uint8")
+    water[res["flood"][rows, cols]] = (30, 144, 255, 255)
+    Image.fromarray(water, "RGBA").resize(size, Image.LANCZOS).save(out / "flood.png", optimize=True)
+
+
 def main() -> None:
     LAYERS.mkdir(parents=True, exist_ok=True)
     geojson_files = export_geojson()
@@ -138,6 +155,7 @@ def main() -> None:
     cropland, _, _ = fp.read_raster("04_exposure/cropland_mask_2020.tif")
     worldcover, _, _ = fp.read_raster("04_exposure/worldcover_2020_10m.tif")
     inspector = save_inspector(res, cropland, worldcover)
+    save_landing_images(res)
 
     bounds = save_sar("sar_pre_vv", [stretch(res["pre_vv"], -25, -3)], t)
     save_sar("sar_post_vv", [stretch(res["post_vv"], -25, -3)], t)
