@@ -422,6 +422,61 @@ def sensitivity() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def four_numbers(flood: np.ndarray, cropland: np.ndarray, flood_polys: gpd.GeoDataFrame, roads_exposed: gpd.GeoDataFrame) -> tuple[dict, dict]:
+    """The four numbers the brief asks for, each with its definition, plus cross-checks.
+
+    Everything here is measured in EPSG:32642 (metres), inside the pilot boundary only.
+    """
+    # Measuring in degrees would be wrong, so refuse to continue in any other CRS.
+    for layer in (flood_polys, roads_exposed):
+        assert layer.crs.to_string() == CRS and layer.crs.axis_info[0].unit_name == "metre", "layers must be in EPSG:32642"
+
+    # 1. LIKELY NEWLY FLOODED AREA (ha)
+    #    Brief: new flooding is a backscatter DECREASE (post minus pre below a negative
+    #    threshold), with permanent_water_mask == 1 excluded, so reservoir drawdown is
+    #    never reported as flooded land.
+    #    How: count flood pixels; one 10 m x 10 m pixel = 100 m2 = 0.01 ha.
+    flood_ha = float(flood.sum() * PIXEL_HA)
+
+    # 2. POTENTIALLY EXPOSED CROPLAND (ha)
+    #    Brief: cropland = ESA WorldCover 2020 class 40, given as cropland_mask_2020.tif == 1.
+    #    How: count pixels that are both flooded and cropland.
+    crop_ha = float((flood & (cropland == 1)).sum() * PIXEL_HA)
+
+    # 3. POTENTIALLY EXPOSED DRIVABLE ROADS (km)
+    #    Brief: use is_drivable == True in osm_roads.gpkg. Exposed road length = length of
+    #    road geometry clipped to the new-flood extent, NOT the full length of any segment
+    #    that touches it.
+    #    How: roads_exposed already holds only the clipped pieces; add up their lengths.
+    drivable_km = float(roads_exposed.loc[roads_exposed["is_drivable"], "geometry"].length.sum() / 1000.0)
+
+    # 4. POTENTIALLY EXPOSED ALL MAPPED ROADS (km), with a breakdown by OSM highway class
+    #    Brief: service, track, path, footway and construction are reported here and in
+    #    the per-class breakdown, but are excluded from the drivable total.
+    all_km = float(roads_exposed.geometry.length.sum() / 1000.0)
+    by_class_km = roads_exposed.assign(km=roads_exposed.geometry.length / 1000.0).groupby("highway")["km"].sum()
+
+    # Cross-checks: the same quantity measured a second way must agree.
+    checks = dict(
+        flood_area_pixels_vs_polygons_ha=[round(flood_ha, 2), round(float(flood_polys.area.sum() / 10_000.0), 2)],
+        cropland_not_larger_than_flood=crop_ha <= flood_ha,
+        drivable_not_longer_than_all_roads=drivable_km <= all_km,
+        class_breakdown_sums_to_all_roads=bool(abs(by_class_km.sum() - all_km) < 1e-6),
+        no_road_piece_longer_than_its_road=bool((roads_exposed.geometry.length / 1000.0 <= roads_exposed["length_km"] + 0.001).all()),
+    )
+    assert abs(checks["flood_area_pixels_vs_polygons_ha"][0] - checks["flood_area_pixels_vs_polygons_ha"][1]) < 0.01
+    assert all(v for k, v in checks.items() if isinstance(v, bool)), f"a cross-check failed: {checks}"
+
+    indicative = "indicative: current OSM geometry postdates May 2020"
+    numbers = dict(
+        likely_newly_flooded_area=dict(value=round(flood_ha, 1), unit="ha", definition="pixels with a radar backscatter decrease (rule in parameters), permanent water excluded"),
+        potentially_exposed_cropland=dict(value=round(crop_ha, 1), unit="ha", definition="new-flood pixels where cropland_mask_2020.tif == 1 (ESA WorldCover 2020 class 40)"),
+        potentially_exposed_drivable_roads=dict(value=round(drivable_km, 2), unit="km", definition="is_drivable == True road lines clipped to the flood extent", note=indicative),
+        potentially_exposed_all_roads=dict(value=round(all_km, 2), unit="km", definition="all OSM highway classes clipped to the flood extent", note=indicative),
+    )
+    return numbers, checks
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     res = detect_flood()
@@ -443,8 +498,9 @@ def main() -> None:
     roads.to_file(OUT / "exposed_roads.gpkg", layer="exposed_roads", driver="GPKG")
     by_class = roads_by_class(roads)
     by_class.to_csv(OUT / "exposed_roads_by_class.csv", index=False)
-    drivable_km = roads.loc[roads["is_drivable"], "exposed_km"].sum()
-    all_km = roads["exposed_km"].sum()
+    numbers, checks = four_numbers(flood, cropland, flood_polys, roads)
+    drivable_km = numbers["potentially_exposed_drivable_roads"]["value"]
+    all_km = numbers["potentially_exposed_all_roads"]["value"]
 
     val = validate(flood, t, res["d_vv"], res["d_vh"])
     val.to_csv(OUT / "validation_results.csv", index=False)
@@ -494,6 +550,17 @@ def main() -> None:
     )
     (OUT / "run_info.json").write_text(json.dumps(run_info, indent=2))
 
+    # results.json: the four numbers, how each was defined, and every parameter that produced them.
+    results = dict(
+        event="Sardoba dam breach, 1 May 2020", area="inside 01_aoi/pilot_boundary.gpkg only", crs=CRS, pixel_m=PIXEL_M,
+        radar_images=dict(before=DATES["pre"], after=DATES["post"]),
+        results=numbers,
+        exposed_roads_by_class=by_class.to_dict("records"),
+        wording="assets inside the footprint are potentially exposed; this is not confirmed damage or road closure",
+        parameters=run_info["parameters"], cross_checks=checks,
+    )
+    (OUT / "results.json").write_text(json.dumps(results, indent=2))
+
     dev = dev_check(flood, t)
     dev.to_csv(OUT / "dev_check.csv", index=False)
     sens = sensitivity()
@@ -502,6 +569,7 @@ def main() -> None:
     options.to_csv(OUT / "dev_option_scores.csv", index=False)
 
     print(summary[["metric", "value", "unit"]].to_string(index=False))
+    print("\nCross-checks of the four numbers:", checks)
     print("\nOtsu thresholds (dB):", res["otsu"])
     print("\nDevelopment points:\n", dev.to_string(index=False))
     print("\nThreshold options scored on the 10 development points only:\n", options.to_string(index=False))

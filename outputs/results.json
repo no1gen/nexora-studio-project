@@ -1,0 +1,107 @@
+{
+  "event": "Sardoba dam breach, 1 May 2020",
+  "area": "inside 01_aoi/pilot_boundary.gpkg only",
+  "crs": "EPSG:32642",
+  "pixel_m": 10.0,
+  "radar_images": {
+    "before": "2020-04-23T01:30Z (Sentinel-1A, rel. orbit 151 descending)",
+    "after": "2020-05-05T01:30Z (Sentinel-1A, rel. orbit 151 descending)"
+  },
+  "results": {
+    "likely_newly_flooded_area": {
+      "value": 8954.9,
+      "unit": "ha",
+      "definition": "pixels with a radar backscatter decrease (rule in parameters), permanent water excluded"
+    },
+    "potentially_exposed_cropland": {
+      "value": 4554.8,
+      "unit": "ha",
+      "definition": "new-flood pixels where cropland_mask_2020.tif == 1 (ESA WorldCover 2020 class 40)"
+    },
+    "potentially_exposed_drivable_roads": {
+      "value": 28.22,
+      "unit": "km",
+      "definition": "is_drivable == True road lines clipped to the flood extent",
+      "note": "indicative: current OSM geometry postdates May 2020"
+    },
+    "potentially_exposed_all_roads": {
+      "value": 71.14,
+      "unit": "km",
+      "definition": "all OSM highway classes clipped to the flood extent",
+      "note": "indicative: current OSM geometry postdates May 2020"
+    }
+  },
+  "exposed_roads_by_class": [
+    {
+      "highway": "track",
+      "is_drivable": false,
+      "exposed_km": 39.097
+    },
+    {
+      "highway": "unclassified",
+      "is_drivable": true,
+      "exposed_km": 20.026
+    },
+    {
+      "highway": "residential",
+      "is_drivable": true,
+      "exposed_km": 4.555
+    },
+    {
+      "highway": "service",
+      "is_drivable": false,
+      "exposed_km": 3.799
+    },
+    {
+      "highway": "trunk",
+      "is_drivable": true,
+      "exposed_km": 2.219
+    },
+    {
+      "highway": "secondary",
+      "is_drivable": true,
+      "exposed_km": 0.884
+    },
+    {
+      "highway": "living_street",
+      "is_drivable": true,
+      "exposed_km": 0.29
+    },
+    {
+      "highway": "tertiary",
+      "is_drivable": true,
+      "exposed_km": 0.234
+    },
+    {
+      "highway": "footway",
+      "is_drivable": false,
+      "exposed_km": 0.02
+    },
+    {
+      "highway": "trunk_link",
+      "is_drivable": true,
+      "exposed_km": 0.015
+    }
+  ],
+  "wording": "assets inside the footprint are potentially exposed; this is not confirmed damage or road closure",
+  "parameters": {
+    "lee_window": 5,
+    "lee_enl": 4.4,
+    "drop_db": -3.0,
+    "post_vv_max_db": -12.0,
+    "post_vh_max_db": -18.7,
+    "perm_water_buffer_px": 2,
+    "min_patch_px": 50,
+    "max_hole_px": 50
+  },
+  "cross_checks": {
+    "flood_area_pixels_vs_polygons_ha": [
+      8954.86,
+      8954.86
+    ],
+    "cropland_not_larger_than_flood": true,
+    "drivable_not_longer_than_all_roads": true,
+    "class_breakdown_sums_to_all_roads": true,
+    "no_road_piece_longer_than_its_road": true
+  }
+}
