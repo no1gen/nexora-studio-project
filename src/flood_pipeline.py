@@ -249,8 +249,63 @@ def validate(flood: np.ndarray, transform, d_vv: np.ndarray, d_vh: np.ndarray) -
             stratum=p["stratum"], lat=round(p["lat"], 6), lon=round(p["lon"], 6),
             d_vv_db=round(float(d_vv[r, c]), 2), d_vh_db=round(float(d_vh[r, c]), 2),
             s2_pre_mndwi=p["s2_pre_mndwi"], s2_post_mndwi=p["s2_post_mndwi"],
+            note=point_note(category, float(d_vv[r, c]), float(d_vh[r, c])),
         ))
     return pd.DataFrame(rows)
+
+
+def point_note(category: str, d_vv: float, d_vh: float) -> str:
+    """One short sentence saying why the map gave this answer at this point."""
+    vv_drop, vh_drop = d_vv <= DROP_DB, d_vh <= DROP_DB
+    change = f"VV {d_vv:+.1f} dB, VH {d_vh:+.1f} dB"
+    if category == "correctly_detected_flooding":
+        return f"signal fell in both channels ({change})"
+    if category == "missed_flooding":
+        if not vv_drop and not vh_drop:
+            return f"no {abs(DROP_DB):.0f} dB drop in either channel ({change}); water may have drained by 5 May or sit under vegetation"
+        if vv_drop != vh_drop:
+            return f"only {'VV' if vv_drop else 'VH'} fell by {abs(DROP_DB):.0f} dB ({change}); rejected by the two-channel rule"
+        return f"signal fell in both channels ({change}) but the pixel is not dark enough afterwards or the patch is under 0.5 ha"
+    if category == "false_positives":
+        return f"signal fell in both channels ({change}) although the reference says dry; possible wet irrigated soil"
+    if category == "correctly_non_flooded":
+        return f"no water-like drop ({change})" if not (vv_drop and vh_drop) else f"drop in both channels ({change}) but removed by the dark-after or patch-size test"
+    return f"reference label is uncertain; map output shown for information ({change})"
+
+
+def validation_report(val: pd.DataFrame) -> dict:
+    """Summarise the 36-point sample check. Read-only: nothing here feeds back into the method."""
+    count = val["category"].value_counts().to_dict()
+    tp, fp = count.get("correctly_detected_flooding", 0), count.get("false_positives", 0)
+    fn, tn = count.get("missed_flooding", 0), count.get("correctly_non_flooded", 0)
+    uncertain = val[val["category"] == "uncertain_cases"]
+    labelled = tp + fp + fn + tn
+    assert labelled + len(uncertain) == len(val) == 36, "the 5 categories must add up to 36"
+
+    precision = tp / (tp + fp) if tp + fp else None   # of the points we called water, how many really were
+    recall = tp / (tp + fn) if tp + fn else None      # of the real water points, how many we found
+    f1 = 2 * precision * recall / (precision + recall) if precision and recall else None
+    return dict(
+        points_total=len(val),
+        categories=dict(correctly_detected_flooding=tp, false_positives=fp, missed_flooding=fn,
+                        correctly_non_flooded=tn, uncertain_cases=len(uncertain)),
+        confusion_matrix_labelled_points=dict(
+            reference_flooded=dict(map_flooded=tp, map_non_flooded=fn),
+            reference_non_flooded=dict(map_flooded=fp, map_non_flooded=tn)),
+        uncertain_reference_points=dict(map_flooded=int((uncertain.model_output == "flooded").sum()),
+                                        map_non_flooded=int((uncertain.model_output == "non_flooded").sum())),
+        sample_scores_on_labelled_points=dict(
+            labelled_points=labelled, accuracy=round((tp + tn) / labelled, 3),
+            precision=None if precision is None else round(precision, 3),
+            recall=None if recall is None else round(recall, 3), f1=None if f1 is None else round(f1, 3)),
+        how_to_read="Scores describe these checked points only. They are NOT an area-wide accuracy estimate.",
+        reference="Copernicus Sentinel-2 L2A, 2020-04-19 vs 2020-05-04 (organisers' labels, column suggested_label)",
+        independence="Detection uses Sentinel-1 only; no Sentinel-2 image is used, so the reference is independent.",
+        timing_gap="Reference image 4 May, radar image 5 May: water may have spread or receded in between.",
+        tuning="Parameters were chosen on the 10 development points and were not changed after this check.",
+        examples={cat: val.loc[val["category"] == cat, ["point_id", "note"]].head(3).to_dict("records")
+                  for cat in ("correctly_detected_flooding", "missed_flooding", "false_positives", "correctly_non_flooded", "uncertain_cases")},
+    )
 
 
 # --------------------------------------------------------------------------
@@ -506,6 +561,7 @@ def main() -> None:
     val.to_csv(OUT / "validation_results.csv", index=False)
     counts = val["category"].value_counts().to_dict()
     assert len(val) == 36 and sum(counts.values()) == 36
+    report = validation_report(val)
 
     landcover = landcover_breakdown(flood, worldcover, res["in_aoi"])
     landcover.to_csv(OUT / "flood_by_landcover.csv", index=False)
@@ -560,6 +616,8 @@ def main() -> None:
         parameters=run_info["parameters"], cross_checks=checks,
     )
     (OUT / "results.json").write_text(json.dumps(results, indent=2))
+    report["parameters_used"] = run_info["parameters"]
+    (OUT / "validation.json").write_text(json.dumps(report, indent=2))
 
     dev = dev_check(flood, t)
     dev.to_csv(OUT / "dev_check.csv", index=False)
@@ -570,6 +628,7 @@ def main() -> None:
 
     print(summary[["metric", "value", "unit"]].to_string(index=False))
     print("\nCross-checks of the four numbers:", checks)
+    print("\nSample check on the 36 validation points:", json.dumps({k: report[k] for k in ("categories", "confusion_matrix_labelled_points", "uncertain_reference_points", "sample_scores_on_labelled_points")}, indent=1))
     print("\nOtsu thresholds (dB):", res["otsu"])
     print("\nDevelopment points:\n", dev.to_string(index=False))
     print("\nThreshold options scored on the 10 development points only:\n", options.to_string(index=False))

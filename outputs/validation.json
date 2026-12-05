@@ -1,0 +1,105 @@
+{
+  "points_total": 36,
+  "categories": {
+    "correctly_detected_flooding": 9,
+    "false_positives": 0,
+    "missed_flooding": 5,
+    "correctly_non_flooded": 14,
+    "uncertain_cases": 8
+  },
+  "confusion_matrix_labelled_points": {
+    "reference_flooded": {
+      "map_flooded": 9,
+      "map_non_flooded": 5
+    },
+    "reference_non_flooded": {
+      "map_flooded": 0,
+      "map_non_flooded": 14
+    }
+  },
+  "uncertain_reference_points": {
+    "map_flooded": 0,
+    "map_non_flooded": 8
+  },
+  "sample_scores_on_labelled_points": {
+    "labelled_points": 28,
+    "accuracy": 0.821,
+    "precision": 1.0,
+    "recall": 0.643,
+    "f1": 0.783
+  },
+  "how_to_read": "Scores describe these checked points only. They are NOT an area-wide accuracy estimate.",
+  "reference": "Copernicus Sentinel-2 L2A, 2020-04-19 vs 2020-05-04 (organisers' labels, column suggested_label)",
+  "independence": "Detection uses Sentinel-1 only; no Sentinel-2 image is used, so the reference is independent.",
+  "timing_gap": "Reference image 4 May, radar image 5 May: water may have spread or receded in between.",
+  "tuning": "Parameters were chosen on the 10 development points and were not changed after this check.",
+  "examples": {
+    "correctly_detected_flooding": [
+      {
+        "point_id": "VAL-01",
+        "note": "signal fell in both channels (VV -9.9 dB, VH -6.0 dB)"
+      },
+      {
+        "point_id": "VAL-02",
+        "note": "signal fell in both channels (VV -4.5 dB, VH -5.0 dB)"
+      },
+      {
+        "point_id": "VAL-03",
+        "note": "signal fell in both channels (VV -7.1 dB, VH -3.6 dB)"
+      }
+    ],
+    "missed_flooding": [
+      {
+        "point_id": "VAL-04",
+        "note": "no 3 dB drop in either channel (VV +5.0 dB, VH +1.0 dB); water may have drained by 5 May or sit under vegetation"
+      },
+      {
+        "point_id": "VAL-06",
+        "note": "no 3 dB drop in either channel (VV +1.1 dB, VH +3.6 dB); water may have drained by 5 May or sit under vegetation"
+      },
+      {
+        "point_id": "VAL-07",
+        "note": "no 3 dB drop in either channel (VV +0.1 dB, VH +0.8 dB); water may have drained by 5 May or sit under vegetation"
+      }
+    ],
+    "false_positives": [],
+    "correctly_non_flooded": [
+      {
+        "point_id": "VAL-15",
+        "note": "no water-like drop (VV +1.8 dB, VH +1.9 dB)"
+      },
+      {
+        "point_id": "VAL-16",
+        "note": "no water-like drop (VV +2.8 dB, VH +3.2 dB)"
+      },
+      {
+        "point_id": "VAL-17",
+        "note": "no water-like drop (VV +4.4 dB, VH +4.4 dB)"
+      }
+    ],
+    "uncertain_cases": [
+      {
+        "point_id": "VAL-29",
+        "note": "reference label is uncertain; map output shown for information (VV -0.4 dB, VH -0.3 dB)"
+      },
+      {
+        "point_id": "VAL-30",
+        "note": "reference label is uncertain; map output shown for information (VV +5.0 dB, VH +4.4 dB)"
+      },
+      {
+        "point_id": "VAL-31",
+        "note": "reference label is uncertain; map output shown for information (VV -3.5 dB, VH -2.2 dB)"
+      }
+    ]
+  },
+  "parameters_used": {
+    "lee_window": 5,
+    "lee_enl": 4.4,
+    "drop_db": -3.0,
+    "post_vv_max_db": -12.0,
+    "post_vh_max_db": -18.7,
+    "perm_water_buffer_px": 2,
+    "min_patch_px": 50,
+    "max_hole_px": 50
+  }
+}
