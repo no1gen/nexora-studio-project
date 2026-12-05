@@ -1,4 +1,4 @@
-# Sardoba Flood Impact Analysis
+# Mirob: Sardoba Flood Impact Analysis
 
 Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and Exposed Assets**
 
@@ -7,6 +7,8 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
 
 ## What this project does
+
+*Mirob* is the Central Asian name for the person who distributes irrigation water and knows where it goes. This tool does the same job after a flood: it shows where the water went.
 
 It maps likely new flooding after the Sardoba Dam breach from two Copernicus Sentinel-1A radar images (23 April 2020 before, 5 May 2020 after), separates it from permanent water, and estimates how much cropland and road length lies inside the flood footprint. It also ranks locations to inspect first and checks the map against 36 reference points.
 
