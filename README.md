@@ -2,7 +2,7 @@
 
 Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and Exposed Assets**
 
-- **Team:** Nexore Studio
+- **Team:** Nexora Studio
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
 
 ### Team
