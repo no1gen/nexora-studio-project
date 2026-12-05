@@ -76,10 +76,10 @@ def main() -> None:
     save_sar("sar_post_vv", [stretch(res["post_vv"], -25, -3)], t)
     # Change composite: red = pre, green/blue = post. New water (bright -> dark) shows red.
     save_sar("sar_change", [stretch(res["pre_vv"], -25, -3), stretch(res["post_vv"], -25, -3), stretch(res["post_vv"], -25, -3)], t)
-    save_mask("flood", res["flood"], t, (0, 174, 239, 255))
-    save_mask("cropland_exposed", res["flood"] & (cropland == 1), t, (255, 159, 28, 255))
-    save_mask("permanent_water", res["permanent"], t, (20, 40, 110, 255))
-    save_mask("uncertain", res["single_pol"], t, (250, 220, 60, 255))
+    save_mask("flood", res["flood"], t, (30, 144, 255, 255))
+    save_mask("cropland_exposed", res["flood"] & (cropland == 1), t, (190, 240, 0, 255))
+    save_mask("permanent_water", res["permanent"], t, (11, 42, 111, 255))
+    save_mask("uncertain", res["single_pol"], t, (255, 212, 0, 255))
 
     def geojson(gdf: gpd.GeoDataFrame, simplify: float | None = None) -> dict:
         g = gdf.copy()

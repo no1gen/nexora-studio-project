@@ -126,11 +126,18 @@ Open http://localhost:8765 to view the map.
 
 ## The map
 
-- **Overview:** the four required numbers and the road breakdown.
-- **Layers:** pre and post radar, a swipe between them, a change composite (red = new water), flood extent, exposed cropland, permanent water, uncertain zones, roads, validation and development points.
-- **Priority:** ranked list; click an entry to fly to it and read the reasoning.
-- **Sample check:** the 5 categories and every validation point.
-- **Method:** the rule and the exact parameters of the run.
+A guided story in 8 steps (arrow keys or the Next button), in English or Russian:
+
+1. **Before** - radar image of 23 April 2020.
+2. **After** - radar image of 5 May 2020.
+3. **Compare** - drag a handle to swipe between the two dates.
+4. **Water** - likely new flooding with permanent water removed, and the rule in plain words.
+5. **Impact** - the four required numbers and the road breakdown.
+6. **Priorities** - ranked places to inspect; click one to fly there and read the reasoning.
+7. **Check** - the 36 validation points in 5 categories, every point clickable.
+8. **Method** - change composite, exact parameters of the run, known limits.
+
+The Layers button on the map lets you switch any layer on or off at any step.
 
 ## Data sources
 

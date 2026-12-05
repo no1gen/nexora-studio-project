@@ -8,3 +8,4 @@ __pycache__/
 .remember/
 .claude/
 .env*
+PRODUCT.md

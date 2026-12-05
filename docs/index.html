@@ -3,306 +3,484 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sardoba Flood Impact Map</title>
+<title>Mirob · Sardoba flood map</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root {
-    --bg: #0a1020; --panel: #111a2e; --panel-2: #18233c; --line: #25324f;
-    --text: #e8eefb; --muted: #93a3c4; --flood: #00aeef; --crop: #ff9f1c;
-    --perm: #3b5bdb; --unc: #fadc3c; --ok: #37d67a; --bad: #ff5d5d; --fp: #e056fd;
+    --brand: oklch(0.59 0.188 36);
+    --brand-strong: oklch(0.48 0.165 36);
+    --brand-tint: oklch(0.955 0.03 36);
+    --bg: oklch(1 0 0);
+    --surface: oklch(0.972 0.004 36);
+    --line: oklch(0.895 0.006 36);
+    --ink: oklch(0.22 0.012 36);
+    --ink-2: oklch(0.43 0.012 36);
+    --water: #1e90ff; --crop: #bef000; --perm: #0b2a6f; --unc: #ffd400; --road: #e5262b;
+    --ok: #1f9d55; --miss: #e5262b; --fp: #b833c9; --dry: #8a94a6; --unsure: #d9a400;
+    --z-map-ui: 800; --z-popover: 1100;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; }
-  #panel { width: 420px; flex: none; height: 100%; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); }
-  header { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0 0 4px; font-size: 18px; letter-spacing: .2px; }
-  header p { margin: 0; color: var(--muted); font-size: 12.5px; }
-  .dates { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; color: var(--muted); }
-  .chip b { color: var(--text); font-weight: 600; }
-  nav { display: flex; border-bottom: 1px solid var(--line); }
-  nav button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 10px 4px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  nav button.on { color: var(--text); border-bottom-color: var(--flood); }
-  .tab { display: none; padding: 14px 18px 24px; overflow-y: auto; flex: 1; }
-  .tab.on { display: block; }
-  h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin: 18px 0 8px; }
-  h2:first-child { margin-top: 0; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .card .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
-  .card .u { font-size: 12px; color: var(--muted); margin-left: 3px; }
-  .card .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .card .tag { display: inline-block; margin-top: 5px; font-size: 10.5px; color: var(--crop); border: 1px solid #5a4420; border-radius: 4px; padding: 0 5px; }
-  .note { background: #1b2437; border-left: 3px solid var(--unc); padding: 8px 10px; border-radius: 4px; color: #cdd7ee; font-size: 12.5px; margin: 10px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 500; }
-  td.n { text-align: right; font-variant-numeric: tabular-nums; }
-  label.row { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
-  .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; border: 1px solid rgba(255,255,255,.25); }
-  .sw.dot { border-radius: 50%; }
-  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-  .seg button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; font: inherit; font-size: 12.5px; cursor: pointer; }
-  .seg button.on { border-color: var(--flood); background: #10314a; }
-  .prio { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; }
-  .prio:hover { border-color: var(--flood); }
-  .prio .top { display: flex; align-items: center; gap: 8px; }
-  .rank { width: 24px; height: 24px; border-radius: 50%; background: var(--flood); color: #00131c; font-weight: 700; font-size: 12px; display: grid; place-items: center; flex: none; }
-  .prio .type { font-weight: 600; text-transform: capitalize; }
-  .prio .conf { margin-left: auto; font-size: 11px; border-radius: 4px; padding: 1px 6px; border: 1px solid var(--line); }
-  .conf.high { color: var(--ok); } .conf.medium { color: var(--crop); } .conf.uncertain { color: var(--unc); }
-  .prio p { margin: 5px 0 0; color: #c6d1ea; font-size: 12.5px; }
-  .prio small { color: var(--muted); }
-  ol.steps { padding-left: 18px; margin: 0; } ol.steps li { margin-bottom: 7px; }
-  code { background: #0d1526; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
-  .bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
-  .bar div { display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: #06101c; }
-  #map { flex: 1; height: 100%; background: #05080f; position: relative; }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
-  .leaflet-popup-content { margin: 10px 12px; font-size: 12.5px; }
-  .leaflet-popup-content b { color: #fff; }
-  .pin { background: var(--flood); color: #00131c; border: 2px solid #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 800; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
-  .pin.uncertain { background: var(--unc); } .pin.settlement_edge { background: #ff7ab6; } .pin.cropland { background: var(--crop); }
-  #swipe { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; z-index: 800; cursor: ew-resize; display: none; box-shadow: 0 0 6px rgba(0,0,0,.7); }
-  #swipe::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #111; font-size: 11px; padding: 6px 7px; border-radius: 14px; white-space: nowrap; }
-  .swlabel { position: absolute; top: 12px; z-index: 800; background: rgba(8,14,28,.85); border: 1px solid var(--line); padding: 5px 10px; border-radius: 6px; font-size: 12.5px; display: none; pointer-events: none; }
-  #lblPre { left: 56px; } #lblPost { right: 12px; }
-  @media (max-width: 820px) { body { flex-direction: column-reverse; } #panel { width: 100%; height: 52%; border-right: 0; border-top: 1px solid var(--line); } #map { height: 48%; } }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+
+  /* ---------- panel ---------- */
+  #panel { width: 440px; flex: none; height: 100%; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg); }
+  .brandbar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .mark { width: 34px; height: 34px; flex: none; }
+  .brandbar .name { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+  .brandbar .sub { font-size: 12.5px; color: var(--ink-2); }
+  .lang { margin-left: auto; display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { background: var(--bg); border: 0; padding: 5px 10px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  .rail { display: flex; gap: 4px; padding: 12px 20px 0; }
+  .rail button { flex: 1; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease); }
+  .rail button:hover { border-color: var(--ink-2); }
+  .rail button.done { background: var(--brand-tint); border-color: var(--brand-tint); color: var(--brand-strong); }
+  .rail button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+  #story { flex: 1; overflow-y: auto; padding: 16px 20px 20px; }
+  #story h1 { font-size: 23px; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 8px; text-wrap: balance; }
+  #story p { margin: 0 0 12px; max-width: 62ch; text-wrap: pretty; }
+  #story p.lead { font-size: 15.5px; }
+  #story h2 { font-size: 14px; font-weight: 700; margin: 20px 0 8px; }
+  .hint { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: var(--ink); margin: 12px 0; }
+  .hint svg { flex: none; margin-top: 2px; }
+  .key { display: grid; grid-template-columns: 22px 1fr; gap: 6px 10px; align-items: center; margin: 10px 0 14px; font-size: 14px; }
+  .sw { width: 22px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); }
+  .sw.line { height: 4px; border: 0; border-radius: 2px; }
+  .sw.dot { width: 14px; height: 14px; border-radius: 50%; justify-self: center; }
+  .sw.grad { background: linear-gradient(90deg, #000, #fff); }
+  .sw.aoi { background: none; border: 2px dashed var(--ink); }
+
+  .figures { border-top: 1px solid var(--line); margin: 6px 0 4px; }
+  .figures .row { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .figures .lbl { flex: 1; font-size: 14px; }
+  .figures .lbl small { display: block; color: var(--ink-2); font-size: 12.5px; }
+  .figures .val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+  .figures .val span { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .tag { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--brand-strong); background: var(--brand-tint); border-radius: 4px; padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 6px 6px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-2); font-weight: 500; font-size: 12.5px; }
+  td.n, th.n { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface); }
+  .dotc { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; border: 1px solid rgba(0,0,0,.3); }
+
+  .place { display: flex; gap: 12px; width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; transition: border-color .15s var(--ease), background .15s var(--ease); }
+  .place:hover { border-color: var(--brand); background: var(--brand-tint); }
+  .place .num { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+  .place .what { font-weight: 600; font-size: 14px; }
+  .place .why { font-size: 13.5px; color: var(--ink); margin-top: 2px; }
+  .place .meta { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+
+  .bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 8px 0 12px; }
+  .bar div { display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; }
+  ol.plain { padding-left: 20px; margin: 0 0 12px; } ol.plain li { margin-bottom: 8px; }
+  code { background: var(--surface); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+
+  .nav { display: flex; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); align-items: center; }
+  .nav .count { flex: 1; text-align: center; font-size: 13px; color: var(--ink-2); }
+  .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 9px 16px; font-weight: 600; font-size: 14px; transition: background .15s var(--ease), border-color .15s var(--ease); }
+  .btn:hover:not(:disabled) { border-color: var(--ink-2); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
+
+  /* ---------- map ---------- */
+  #map { flex: 1; height: 100%; background: #1b1d21; position: relative; }
+  .mapui { position: absolute; z-index: var(--z-map-ui); background: var(--bg); color: var(--ink); border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
+  #showing { top: 12px; left: 50%; transform: translateX(-50%); padding: 7px 14px; font-size: 14px; font-weight: 600; white-space: nowrap; max-width: calc(100% - 200px); overflow: hidden; text-overflow: ellipsis; }
+  #legend { left: 12px; bottom: 28px; padding: 10px 12px; font-size: 13px; max-width: 270px; }
+  #legend .key { margin: 0; font-size: 13px; gap: 5px 9px; }
+  #legend:empty { display: none; }
+  #layersBtn { top: 12px; right: 12px; padding: 8px 13px; font-weight: 600; font-size: 14px; border: 0; display: flex; gap: 7px; align-items: center; }
+  #layersBox { top: 54px; right: 12px; padding: 12px 14px; width: 290px; z-index: var(--z-popover); font-size: 13.5px; max-height: calc(100% - 80px); overflow-y: auto; }
+  #layersBox[hidden] { display: none; }
+  #layersBox h3 { font-size: 12.5px; color: var(--ink-2); font-weight: 600; margin: 10px 0 4px; }
+  #layersBox h3:first-child { margin-top: 0; }
+  #layersBox label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+  #layersBox .sw { flex: none; }
+  .seg { display: flex; flex-wrap: wrap; gap: 5px; }
+  .seg button { border: 1px solid var(--line); background: var(--bg); border-radius: 7px; padding: 4px 9px; font-size: 13px; }
+  .seg button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  #swipe { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; z-index: var(--z-map-ui); cursor: ew-resize; display: none; box-shadow: 0 0 5px rgba(0,0,0,.6); touch-action: none; }
+  #swipe::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--brand); color: #fff; font-size: 12px; padding: 9px 9px; border-radius: 20px; white-space: nowrap; box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+  .side { position: absolute; top: 58px; z-index: var(--z-map-ui); background: rgba(20,20,22,.82); color: #fff; padding: 5px 11px; border-radius: 7px; font-size: 13.5px; font-weight: 600; display: none; pointer-events: none; }
+  .pin { background: var(--brand); color: #fff; border: 2px solid #fff; border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 700; font-size: 13px; box-shadow: 0 1px 5px rgba(0,0,0,.55); }
+  .leaflet-popup-content { margin: 12px 14px; font: 13.5px/1.45 system-ui, sans-serif; color: var(--ink); }
+  .leaflet-popup-content b { font-weight: 700; }
+  .leaflet-popup-content .meta { color: var(--ink-2); font-size: 12.5px; }
+  .leaflet-container { font-family: inherit; }
+
+  @media (max-width: 860px) {
+    body { flex-direction: column-reverse; }
+    #panel { width: 100%; height: 56%; border-right: 0; border-top: 1px solid var(--line); }
+    #map { height: 44%; }
+    #showing { max-width: calc(100% - 150px); font-size: 12.5px; left: 12px; transform: none; }
+    #legend { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <aside id="panel">
-  <header>
-    <h1>Sardoba Dam Breach &middot; Flood Impact</h1>
-    <p>Likely new flooding and potentially exposed assets, Syrdarya Region, Uzbekistan</p>
-    <div class="dates">
-      <span class="chip">Breach <b>1 May 2020</b></span>
-      <span class="chip">SAR pre <b>23 Apr 2020</b></span>
-      <span class="chip">SAR post <b>5 May 2020</b></span>
+  <div class="brandbar">
+    <svg class="mark" viewBox="0 0 34 34" aria-hidden="true">
+      <circle cx="17" cy="17" r="15" fill="none" stroke="var(--brand)" stroke-width="3"/>
+      <path d="M4.2 19.5c3.2-2.6 6.4-2.6 9.6 0s6.4 2.6 9.6 0 4.6-2.2 6.4-1.4A13 13 0 0 1 4.2 19.5z" fill="var(--brand)"/>
+    </svg>
+    <div>
+      <div class="name" id="brandName"></div>
+      <div class="sub" id="brandSub"></div>
     </div>
-  </header>
-  <nav>
-    <button data-tab="overview" class="on">Overview</button>
-    <button data-tab="layers">Layers</button>
-    <button data-tab="priority">Priority</button>
-    <button data-tab="check">Sample check</button>
-    <button data-tab="method">Method</button>
-  </nav>
-
-  <section class="tab on" id="overview">
-    <h2>Required numbers (inside pilot boundary)</h2>
-    <div class="cards" id="cards"></div>
-    <div class="note">An asset inside the mapped flood footprint is <b>potentially exposed</b>. This does not establish confirmed damage, road closure, or the presence of people. The map shows conditions on 5 May, four days after the breach, not necessarily the peak.</div>
-    <h2>Exposed roads by OSM highway class</h2>
-    <table id="roadsTable"></table>
-    <h2>Evidence</h2>
-    <div class="seg" id="quick"></div>
-  </section>
-
-  <section class="tab" id="layers">
-    <h2>Radar evidence (Sentinel-1A VV, 10 m)</h2>
-    <div class="seg" id="sarSeg"></div>
-    <p style="color:var(--muted);font-size:12px;margin:8px 0 0">Water is dark on radar. In the change composite, red means bright before and dark after: new water.</p>
-    <h2>Result layers</h2>
-    <div id="toggles"></div>
-    <h2>Basemap</h2>
-    <div class="seg" id="baseSeg"></div>
-  </section>
-
-  <section class="tab" id="priority">
-    <h2>Inspect first</h2>
-    <div id="prioList"></div>
-  </section>
-
-  <section class="tab" id="check">
-    <h2>36 validation points, 5 exclusive categories</h2>
-    <div class="bar" id="valBar"></div>
-    <table id="valCounts"></table>
-    <div class="note">Counts describe this checked sample only. They are not an area-wide accuracy estimate. Thresholds were chosen on the 10 development points and were not tuned on these 36. Reference labels come from Sentinel-2 on 4 May; the radar pass is 5 May, so water may have moved in between.</div>
-    <h2>Per-point results</h2>
-    <table id="valTable"></table>
-  </section>
-
-  <section class="tab" id="method">
-    <h2>How the flood boundary was identified</h2>
-    <ol class="steps" id="steps"></ol>
-    <h2>Parameters used in this run</h2>
-    <table id="params"></table>
-    <h2>Known sources of error</h2>
-    <ol class="steps">
-      <li><b>Missed flooding</b> under vegetation and between buildings: double bounce keeps the radar signal bright over water.</li>
-      <li><b>Wet irrigated soil</b> in May can darken one polarisation. Requiring both VV and VH limits this; single-polarisation patches are shown as uncertain zones.</li>
-      <li><b>Smooth dry surfaces</b> (asphalt, bare flat soil) are dark in both dates, so the change rule ignores them.</li>
-      <li><b>Timing</b>: 5 May is four days after the breach. Water that had already drained is not mapped.</li>
-      <li><b>Roads</b>: OSM geometry is current, not May 2020, so road totals are indicative.</li>
-    </ol>
-    <h2>Data</h2>
-    <p style="color:var(--muted);font-size:12.5px">Copernicus Sentinel-1A GRD RTC (rel. orbit 151), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads. All areas and lengths computed in EPSG:32642 on the 10 m grid.</p>
-  </section>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en">EN</button><button data-lang="ru">RU</button>
+    </div>
+  </div>
+  <div class="rail" id="rail"></div>
+  <div id="story" tabindex="-1"></div>
+  <div class="nav">
+    <button class="btn" id="prev"></button>
+    <span class="count" id="count"></span>
+    <button class="btn primary" id="next"></button>
+  </div>
 </aside>
 
 <main id="map">
+  <div class="mapui" id="showing"></div>
+  <button class="mapui" id="layersBtn" aria-expanded="false" aria-controls="layersBox">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M8 1.5 1.5 5 8 8.5 14.5 5z"/><path d="M1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"/></svg>
+    <span id="layersLbl"></span>
+  </button>
+  <div class="mapui" id="layersBox" hidden></div>
+  <div class="mapui" id="legend"></div>
   <div id="swipe"></div>
-  <div class="swlabel" id="lblPre">PRE &middot; 23 Apr 2020</div>
-  <div class="swlabel" id="lblPost">POST &middot; 5 May 2020</div>
+  <div class="side" id="sideL" style="left:12px"></div>
+  <div class="side" id="sideR" style="right:12px"></div>
 </main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
 <script>
-const D = window.FLOOD_DATA;
-const $ = (id) => document.getElementById(id);
-const el = (tag, attrs = {}, ...kids) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) k === 'class' ? n.className = v : k === 'text' ? n.textContent = v : n.setAttribute(k, v);
-  kids.forEach(k => n.append(k));
-  return n;
+// ---------------------------------------------------------------------------
+// Branding: change these three lines to rename the product.
+// ---------------------------------------------------------------------------
+const BRAND = {
+  name: 'Mirob',
+  sub: { en: 'Sardoba dam breach · flood map', ru: 'Прорыв Сардобы · карта затопления' },
 };
+
+const D = window.FLOOD_DATA;
+const S = Object.fromEntries(D.summary.map(r => [r.metric, r.value]));
+const P = D.run.parameters;
+const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
 
-// ---------------- map ----------------
-const map = L.map('map', { zoomControl: true, preferCanvas: true }).fitBounds(D.bounds);
+// ---------------------------------------------------------------------------
+// Text (English and Russian)
+// ---------------------------------------------------------------------------
+const TXT = {
+  en: {
+    prev: 'Back', next: 'Next', total: 'Total', restart: 'Start over', layers: 'Layers', of: 'of',
+    radar: 'Radar picture', result: 'What we found', base: 'Background map', points: 'Points',
+    sar: { none: 'Off', pre: 'Before', post: 'After', swipe: 'Compare', change: 'Change' },
+    baseN: { Satellite: 'Satellite photo', Streets: 'Street map', None: 'None' },
+    L: { flood: 'New water (likely flooding)', crop: 'Flooded cropland', perm: 'Water that was already there', unc: 'Not sure (only one radar channel)', roadsExp: 'Roads inside the water', roadsAll: 'Main roads', aoi: 'Study area', prio: 'Places to check first', val: '36 check points', dev: '10 training points' },
+    legendRadar: 'Radar: dark = smooth (water), bright = rough (land)',
+    legendChange: ['Red: got darker = new water', 'Cyan: got brighter'],
+    showing: { pre: 'Radar · 23 April 2020 · 8 days before the breach', post: 'Radar · 5 May 2020 · 4 days after the breach', swipe: 'Drag the handle: before | after', change: 'Radar change · red = new water', none: 'Result on a satellite photo' },
+    sideL: 'BEFORE · 23 Apr 2020', sideR: 'AFTER · 5 May 2020',
+    ha: 'ha', km: 'km', indicative: 'indicative', drivable: 'drivable', yes: 'yes', no: 'no',
+    cat: { correctly_detected_flooding: 'Water, and we found it', false_positives: 'Dry, but we said water', missed_flooding: 'Water, but we missed it', correctly_non_flooded: 'Dry, and we said dry', uncertain_cases: 'Reference itself unsure' },
+    type: { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement edge', mixed: 'Unclear zone' },
+    conf: { high: 'high confidence', medium: 'medium confidence', uncertain: 'uncertain' },
+    steps: [
+      { t: 'Before the breach', short: 'Before' },
+      { t: 'After the breach', short: 'After' },
+      { t: 'Compare the two', short: 'Compare' },
+      { t: 'Where the new water is', short: 'Water' },
+      { t: 'What is inside the water', short: 'Impact' },
+      { t: 'Where to go first', short: 'Priorities' },
+      { t: 'How sure are we', short: 'Check' },
+      { t: 'Method and limits', short: 'Method' },
+    ],
+    s1: `<p class="lead">On 1 May 2020 the Sardoba dam broke. This is a radar picture from <b>23 April</b>, before it happened.</p>
+      <p>A radar satellite sends its own signal and measures how much comes back, so it works at night and through clouds.</p>
+      <div class="key"><span class="sw" style="background:#f2f2f2"></span><span><b>Bright</b> = rough ground: fields, trees, houses</span><span class="sw" style="background:#111"></span><span><b>Dark</b> = smooth surface: water</span></div>
+      <p>The large dark shape at the bottom is the Sardoba reservoir, still full.</p>`,
+    s2: `<p class="lead">The same satellite on the same orbit, <b>5 May 2020</b>, four days after the breach.</p>
+      <p>Look at the upper right. Fields that were bright are now dark: they are under water.</p>
+      <p>The reservoir at the bottom changed too. It lost water, so parts of it got <b>brighter</b>, not darker. That matters in step 4.</p>`,
+    s3: `<p class="lead">Drag the orange handle on the map. Left is before, right is after.</p>
+      <p>Anything that turns from bright to dark between the two dates is a candidate for new water. This is the whole idea of the method.</p>`,
+    s4: (f) => `<p class="lead">Blue is likely new flooding: <b>${f} ha</b>.</p>
+      <p>A 10 m pixel is counted as new water only if all of this is true:</p>
+      <ol class="plain">
+        <li>The radar signal <b>dropped by at least 3 dB</b>, which means it lost half its power.</li>
+        <li>After the breach the pixel is <b>dark like water</b>.</li>
+        <li>Both radar channels (called VV and VH) agree. Wet irrigated soil fools one channel, real water darkens both.</li>
+        <li>It was <b>not water before</b>. Rivers, canals and the reservoir (dark navy) are removed.</li>
+      </ol>
+      <p>The reservoir lost water and got brighter, so rule 1 keeps it out. We never count the drained reservoir as flooding.</p>`,
+    s5: `<p class="lead">We put the new water on top of a cropland map and a road map.</p>`,
+    s5note: 'These are things <b>potentially exposed</b> to water. A satellite cannot confirm damage, a closed road, or people in danger. Road numbers are <b>indicative</b>: the road map is from today, not from May 2020.',
+    f: ['Likely newly flooded area', 'Cropland inside the water', 'Drivable roads inside the water', 'All mapped roads inside the water'],
+    fs: ['permanent water and reservoir excluded', 'ESA WorldCover 2020, the flood year', 'motorway to residential streets', 'includes field tracks, paths, service roads'],
+    roadsH: 'Roads by type', roadsCols: ['Road type', 'Drivable', 'km in water'],
+    s6: `<p class="lead">Places a response team should check first. Click one to fly there.</p>
+      <p>Ranked by what is at stake: main roads cut by water, settlements at the water edge, the largest flooded field blocks, and zones where the radar is unsure.</p>`,
+    s7: `<p class="lead">The organisers gave 36 points where another satellite (an optical one) shows if there was water. We compared.</p>`,
+    s7note: 'This is a check of 36 points, not an accuracy score for the whole map. We set our thresholds on 10 separate training points and did not adjust anything to these 36. The reference is from 4 May and the radar from 5 May, so some water could have drained in between.',
+    s7read: 'Zero false alarms and five misses: the map is cautious. It is more likely to under-report water than to over-report it.',
+    perPoint: 'Every point', pointCols: ['Point', 'Reference', 'Our map', 'VV change', 'VH change'],
+    s8: `<p class="lead">The map now shows the radar change picture. Red is where the signal fell.</p>`,
+    methodH: 'Steps', paramsH: 'Exact settings of this run', limitsH: 'Where it can be wrong', dataH: 'Data',
+    method: (p) => [`Noise filter (Lee, ${p.lee_window}×${p.lee_window} pixels) on both dates and both channels.`, `Change = after minus before, in dB. Keep pixels that fell by ${Math.abs(p.drop_db)} dB or more.`, `Keep only pixels that are dark afterwards: VV ≤ ${p.post_vv_max_db} dB and VH ≤ ${p.post_vh_max_db} dB. These limits come from Otsu's automatic split of the image.`, 'VV and VH must both pass. If only one passes, the place is marked "not sure" and is not counted.', `Remove permanent water (JRC ≥ 80% or WorldCover water) plus ${p.perm_water_buffer_px * 10} m along the banks.`, `Remove patches smaller than ${p.min_patch_px / 100} ha.`, 'Overlay with cropland and roads. Roads are cut at the water edge; only the part inside is measured.', 'All areas and lengths are measured in metres (EPSG:32642).'],
+    limits: ['Water under crops or between houses stays bright on radar and is missed.', 'A freshly irrigated smooth field can look like water.', '5 May is four days after the breach. Water that had drained is not on the map.', 'The road map is current, not from 2020.', 'The flooded area depends on the threshold: about 6,400 ha at −4 dB, 11,000 ha at −2 dB.'],
+    data: 'Copernicus Sentinel-1A radar (orbit 151), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads.',
+    pp: (p) => `<b>${esc(p.location_id)} · #${p.priority_rank}</b><br>${esc(p.priority_reason)}<div class="meta">${esc(p.notes)}<br>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>`,
+    ref: { flooded: 'water', non_flooded: 'dry', uncertain: 'unsure' },
+  },
+  ru: {
+    prev: 'Назад', next: 'Дальше', total: 'Всего', restart: 'В начало', layers: 'Слои', of: 'из',
+    radar: 'Радарный снимок', result: 'Что мы нашли', base: 'Подложка', points: 'Точки',
+    sar: { none: 'Выкл', pre: 'До', post: 'После', swipe: 'Сравнить', change: 'Изменение' },
+    baseN: { Satellite: 'Спутниковое фото', Streets: 'Карта улиц', None: 'Без подложки' },
+    L: { flood: 'Новая вода (вероятное затопление)', crop: 'Затопленные поля', perm: 'Вода, которая была и раньше', unc: 'Не уверены (только один канал)', roadsExp: 'Дороги в воде', roadsAll: 'Главные дороги', aoi: 'Район анализа', prio: 'Куда ехать в первую очередь', val: '36 контрольных точек', dev: '10 учебных точек' },
+    legendRadar: 'Радар: тёмное = гладко (вода), светлое = шершаво (суша)',
+    legendChange: ['Красное: стало темнее = новая вода', 'Голубое: стало светлее'],
+    showing: { pre: 'Радар · 23 апреля 2020 · за 8 дней до прорыва', post: 'Радар · 5 мая 2020 · через 4 дня после прорыва', swipe: 'Тяните ползунок: до | после', change: 'Изменение радара · красное = новая вода', none: 'Результат на спутниковом фото' },
+    sideL: 'ДО · 23 апр 2020', sideR: 'ПОСЛЕ · 5 мая 2020',
+    ha: 'га', km: 'км', indicative: 'ориентировочно', drivable: 'проезжая', yes: 'да', no: 'нет',
+    cat: { correctly_detected_flooding: 'Вода есть, мы нашли', false_positives: 'Сухо, а мы сказали «вода»', missed_flooding: 'Вода есть, мы пропустили', correctly_non_flooded: 'Сухо, и мы сказали «сухо»', uncertain_cases: 'Эталон сам не уверен' },
+    type: { road: 'Дорога', cropland: 'Поле', settlement_edge: 'Край посёлка', mixed: 'Неясная зона' },
+    conf: { high: 'уверенность высокая', medium: 'уверенность средняя', uncertain: 'не уверены' },
+    steps: [
+      { t: 'До прорыва', short: 'До' },
+      { t: 'После прорыва', short: 'После' },
+      { t: 'Сравниваем', short: 'Сравнение' },
+      { t: 'Где новая вода', short: 'Вода' },
+      { t: 'Что оказалось в воде', short: 'Ущерб' },
+      { t: 'Куда ехать в первую очередь', short: 'Приоритеты' },
+      { t: 'Насколько мы уверены', short: 'Проверка' },
+      { t: 'Метод и ограничения', short: 'Метод' },
+    ],
+    s1: `<p class="lead">1 мая 2020 года прорвало Сардобинскую дамбу. Это радарный снимок от <b>23 апреля</b>, ещё до события.</p>
+      <p>Радарный спутник сам посылает сигнал и меряет, сколько вернулось. Поэтому он работает ночью и сквозь облака.</p>
+      <div class="key"><span class="sw" style="background:#f2f2f2"></span><span><b>Светлое</b> = шершавая земля: поля, деревья, дома</span><span class="sw" style="background:#111"></span><span><b>Тёмное</b> = гладкая поверхность: вода</span></div>
+      <p>Большое тёмное пятно внизу: Сардобинское водохранилище, пока полное.</p>`,
+    s2: `<p class="lead">Тот же спутник на той же орбите, <b>5 мая 2020</b>, через четыре дня после прорыва.</p>
+      <p>Смотрите в правый верхний угол. Поля, которые были светлыми, стали тёмными: они под водой.</p>
+      <p>Водохранилище внизу тоже изменилось. Вода из него ушла, и местами оно стало <b>светлее</b>, а не темнее. Это важно на шаге 4.</p>`,
+    s3: `<p class="lead">Потяните оранжевый ползунок на карте. Слева до, справа после.</p>
+      <p>Всё, что между двумя датами из светлого стало тёмным, может быть новой водой. В этом вся идея метода.</p>`,
+    s4: (f) => `<p class="lead">Синее: вероятное новое затопление, <b>${f} га</b>.</p>
+      <p>Пиксель 10×10 м считается новой водой, только если выполнено всё:</p>
+      <ol class="plain">
+        <li>Радарный сигнал <b>упал минимум на 3 дБ</b>, то есть стал вдвое слабее.</li>
+        <li>После прорыва пиксель <b>тёмный, как вода</b>.</li>
+        <li>Оба канала радара (VV и VH) согласны. Мокрое политое поле обманывает один канал, настоящая вода темнеет в обоих.</li>
+        <li>Раньше там <b>воды не было</b>. Реки, каналы и водохранилище (тёмно-синее) убраны.</li>
+      </ol>
+      <p>Водохранилище потеряло воду и стало светлее, поэтому правило 1 его отсекает. Осушенное водохранилище мы не считаем затоплением.</p>`,
+    s5: `<p class="lead">Накладываем новую воду на карту полей и карту дорог.</p>`,
+    s5note: 'Это объекты, которые <b>могли пострадать</b>. Спутник не может подтвердить разрушения, закрытую дорогу или людей в опасности. Цифры по дорогам <b>ориентировочные</b>: карта дорог сегодняшняя, а не мая 2020.',
+    f: ['Вероятное новое затопление', 'Поля в зоне воды', 'Проезжие дороги в зоне воды', 'Все дороги в зоне воды'],
+    fs: ['без постоянной воды и водохранилища', 'ESA WorldCover 2020, год наводнения', 'от трасс до жилых улиц', 'включая полевые дороги, тропы, подъезды'],
+    roadsH: 'Дороги по типам', roadsCols: ['Тип дороги', 'Проезжая', 'км в воде'],
+    s6: `<p class="lead">Места, которые спасателям стоит проверить первыми. Нажмите, чтобы перелететь туда.</p>
+      <p>Порядок по важности: главные дороги, перерезанные водой; посёлки у кромки воды; самые большие затопленные поля; зоны, где радар не уверен.</p>`,
+    s7: `<p class="lead">Организаторы дали 36 точек, где другой спутник (оптический) показывает, была ли вода. Мы сравнили.</p>`,
+    s7note: 'Это проверка 36 точек, а не оценка точности всей карты. Пороги мы подбирали на 10 отдельных учебных точках и под эти 36 ничего не подгоняли. Эталон снят 4 мая, радар 5 мая: часть воды могла уйти.',
+    s7read: 'Ноль ложных тревог и пять пропусков: карта осторожная. Она скорее недосчитает воду, чем пересчитает.',
+    perPoint: 'Каждая точка', pointCols: ['Точка', 'Эталон', 'Наша карта', 'VV', 'VH'],
+    s8: `<p class="lead">На карте сейчас картинка изменения радара. Красное: там сигнал упал.</p>`,
+    methodH: 'Шаги', paramsH: 'Точные настройки этого запуска', limitsH: 'Где метод может ошибаться', dataH: 'Данные',
+    method: (p) => [`Фильтр шума (Lee, ${p.lee_window}×${p.lee_window} пикселей) для обеих дат и обоих каналов.`, `Изменение = после минус до, в дБ. Оставляем пиксели, где упало на ${Math.abs(p.drop_db)} дБ и больше.`, `Оставляем только тёмные после события: VV ≤ ${p.post_vv_max_db} дБ и VH ≤ ${p.post_vh_max_db} дБ. Пороги даёт автоматический метод Оцу.`, 'VV и VH должны пройти оба. Если прошёл один, место помечается «не уверены» и не считается.', `Убираем постоянную воду (JRC ≥ 80% или вода в WorldCover) плюс ${p.perm_water_buffer_px * 10} м вдоль берегов.`, `Убираем пятна меньше ${p.min_patch_px / 100} га.`, 'Накладываем на поля и дороги. Дорогу режем по кромке воды, меряем только кусок внутри.', 'Все площади и длины считаем в метрах (EPSG:32642).'],
+    limits: ['Вода под посевами и между домами на радаре остаётся светлой, мы её пропускаем.', 'Свежеполитое гладкое поле может выглядеть как вода.', '5 мая: четыре дня после прорыва. Ушедшей воды на карте нет.', 'Карта дорог сегодняшняя, не 2020 года.', 'Площадь зависит от порога: около 6 400 га при −4 дБ и 11 000 га при −2 дБ.'],
+    data: 'Радар Copernicus Sentinel-1A (орбита 151), EC JRC Global Surface Water, ESA WorldCover 2020, дороги OpenStreetMap.',
+    pp: (p) => `<b>${esc(p.location_id)} · №${p.priority_rank}</b><br>${esc(p.priority_reason)}<div class="meta">${esc(p.notes)}<br>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>`,
+    ref: { flooded: 'вода', non_flooded: 'сухо', uncertain: 'неясно' },
+  },
+};
+let lang = 'en', step = 0;
+try { lang = localStorage.getItem('lang') || 'en'; } catch (e) {}
+const T = () => TXT[lang];
+
+// ---------------------------------------------------------------------------
+// Map
+// ---------------------------------------------------------------------------
+const map = L.map('map', { preferCanvas: true, zoomControl: false }).fitBounds(D.bounds, { padding: [10, 10] });
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 ['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
 const bases = {
   Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, attribution: 'Esri World Imagery' }),
   Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
-  Dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }),
   None: L.layerGroup(),
 };
-const img = (file, opacity = 1, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
+const img = (file, opacity, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
 const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar'), change: img('sar_change.webp', 1, 'sar') };
+const CAT = { correctly_detected_flooding: 'var(--ok)', false_positives: 'var(--fp)', missed_flooding: 'var(--miss)', correctly_non_flooded: 'var(--dry)', uncertain_cases: 'var(--unsure)' };
+const CATHEX = { correctly_detected_flooding: '#1f9d55', false_positives: '#b833c9', missed_flooding: '#e5262b', correctly_non_flooded: '#8a94a6', uncertain_cases: '#d9a400' };
+const ORDER = ['correctly_detected_flooding', 'false_positives', 'missed_flooding', 'correctly_non_flooded', 'uncertain_cases'];
 
-const roadColor = (h) => ({ trunk: '#ff3b3b', trunk_link: '#ff3b3b', primary: '#ff6b3b', secondary: '#ffa13b', tertiary: '#ffd23b' }[h] || '#ffffff');
-const catColor = { correctly_detected_flooding: '#37d67a', missed_flooding: '#ff5d5d', false_positives: '#e056fd', correctly_non_flooded: '#cfd8ea', uncertain_cases: '#fadc3c' };
-const catName = { correctly_detected_flooding: 'Correctly detected flooding', false_positives: 'False positives', missed_flooding: 'Missed flooding', correctly_non_flooded: 'Correctly non-flooded', uncertain_cases: 'Uncertain cases' };
-
-const prioMarkers = {};
-const layers = {
-  flood: { name: 'Likely new flooding', color: '#00aeef', on: true, layer: img('flood.png', 0.75) },
-  crop: { name: 'Potentially exposed cropland', color: '#ff9f1c', on: false, layer: img('cropland_exposed.png', 0.8) },
-  perm: { name: 'Permanent water (excluded)', color: '#14286e', on: true, layer: img('permanent_water.png', 0.85) },
-  unc: { name: 'Uncertain zones (one polarisation only)', color: '#fadc3c', on: false, layer: img('uncertain.png', 0.8) },
-  roadsExp: { name: 'Potentially exposed roads', color: '#ff3b3b', on: true, layer: L.geoJSON(D.exposed_roads, { pane: 'vec', style: f => ({ color: roadColor(f.properties.highway), weight: f.properties.is_drivable ? 3.5 : 2, opacity: .95, dashArray: f.properties.is_drivable ? null : '4 4' }), onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)}</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside flood footprint<br>${f.properties.is_drivable ? 'Drivable class' : 'Not counted as drivable'} &middot; indicative`) }) },
-  roadsAll: { name: 'Major road network (context)', color: '#8fa0c0', on: false, layer: L.geoJSON(D.all_roads, { pane: 'vec', style: { color: '#8fa0c0', weight: 1.5, opacity: .8 } }) },
-  aoi: { name: 'Pilot boundary', color: 'transparent', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2, fill: false, dashArray: '6 5' } }) },
-  prio: { name: 'Priority inspection locations', color: '#00aeef', dot: true, on: true, layer: L.layerGroup(D.priority.map(p => {
-      const m = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin ${esc(p.asset_type)}">${p.priority_rank}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
-        .bindPopup(`<b>${esc(p.location_id)} &middot; rank ${p.priority_rank}</b><br>${esc(p.priority_reason)}<br><i>Confidence: ${esc(p.confidence)}</i><br><small>${esc(p.notes)}</small><br><small>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</small>`);
-      prioMarkers[p.location_id] = m; return m; })) },
-  val: { name: 'Validation points (36)', color: '#37d67a', dot: true, on: false, layer: L.layerGroup(D.validation.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 7, color: '#06101c', weight: 1.5, fillColor: catColor[v.category], fillOpacity: 1 })
-      .bindPopup(`<b>${esc(v.point_id)}</b> &middot; ${esc(catName[v.category])}<br>Reference: ${esc(v.suggested_label)} &middot; Map: ${esc(v.model_output)}<br>&Delta;VV ${v.d_vv_db} dB &middot; &Delta;VH ${v.d_vh_db} dB<br>S2 MNDWI ${v.s2_pre_mndwi} &rarr; ${v.s2_post_mndwi}`))) },
-  dev: { name: 'Development points (10, used for tuning)', color: '#b197fc', dot: true, on: false, layer: L.layerGroup(D.dev.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 6, color: '#06101c', weight: 1.5, fillColor: '#b197fc', fillOpacity: 1 }).bindPopup(`<b>${esc(v.point_id)}</b><br>Label: ${esc(v.label)}`))) },
+const prioMarkers = {}, valMarkers = {};
+const LAYERS = {
+  flood: { sw: 'background:#1e90ff', layer: img('flood.png', 0.78) },
+  crop: { sw: 'background:#bef000', layer: img('cropland_exposed.png', 0.9) },
+  perm: { sw: 'background:#0b2a6f', layer: img('permanent_water.png', 0.9) },
+  unc: { sw: 'background:#ffd400', layer: img('uncertain.png', 0.9) },
+  roadsExp: { sw: 'background:#e5262b', cls: 'line', layer: L.geoJSON(D.exposed_roads, { pane: 'vec', style: f => ({ color: '#e5262b', weight: f.properties.is_drivable ? 4 : 2, opacity: 1, dashArray: f.properties.is_drivable ? null : '3 5' }), onEachFeature: (f, l) => l.bindPopup(() => `<b>${esc(f.properties.highway)}</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} ${T().km} · ${T().drivable}: ${f.properties.is_drivable ? T().yes : T().no}<div class="meta">${T().indicative}</div>`) }) },
+  roadsAll: { sw: 'background:#fff;outline:1px solid #555', cls: 'line', layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
+  aoi: { sw: '', cls: 'aoi', layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2.5, fill: false, dashArray: '7 6' } }) },
+  prio: { sw: 'background:var(--brand)', cls: 'dot', layer: L.layerGroup(D.priority.map(p => (prioMarkers[p.location_id] = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin">${p.priority_rank}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(() => T().pp(p))))) },
+  val: { sw: 'background:#1f9d55', cls: 'dot', layer: L.layerGroup(D.validation.map(v => (valMarkers[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 8, color: '#fff', weight: 2, fillColor: CATHEX[v.category], fillOpacity: 1 }).bindPopup(() => `<b>${esc(v.point_id)}</b> · ${T().cat[v.category]}<div class="meta">${T().pointCols[1]}: ${T().ref[v.suggested_label]} · ${T().pointCols[2]}: ${T().ref[v.model_output]}<br>VV ${v.d_vv_db} dB · VH ${v.d_vh_db} dB</div>`)))) },
+  dev: { sw: 'background:#7b61ff', cls: 'dot', layer: L.layerGroup(D.dev.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', radius: 7, color: '#fff', weight: 2, fillColor: '#7b61ff', fillOpacity: 1 }).bindPopup(() => `<b>${esc(v.point_id)}</b><div class="meta">${T().ref[v.label]}</div>`))) },
 };
+const state = { sar: 'pre', base: 'None', on: new Set(['aoi']) };
 
-// ---------------- swipe (pre | post) ----------------
-const swipe = $('swipe'); let swipeOn = false, swipeFrac = 0.5;
+// swipe: clip the two radar images at the handle position
+const swipe = $('swipe'); let frac = 0.5;
 function clipSwipe() {
-  if (!swipeOn) return;
-  const mapRect = $('map').getBoundingClientRect(), x = mapRect.left + mapRect.width * swipeFrac;
-  swipe.style.left = (mapRect.width * swipeFrac - 2) + 'px';
-  for (const [key, side] of [['pre', 'L'], ['post', 'R']]) {
+  if (state.sar !== 'swipe') return;
+  const m = $('map').getBoundingClientRect(), x = m.left + m.width * frac;
+  swipe.style.left = (m.width * frac - 2) + 'px';
+  for (const [key, left] of [['pre', true], ['post', false]]) {
     const im = sar[key].getElement(); if (!im) continue;
     const r = im.getBoundingClientRect(), f = Math.min(100, Math.max(0, (x - r.left) / r.width * 100));
-    im.style.clipPath = side === 'L' ? `inset(0 ${100 - f}% 0 0)` : `inset(0 0 0 ${f}%)`;
+    im.style.clipPath = left ? `inset(0 ${100 - f}% 0 0)` : `inset(0 0 0 ${f}%)`;
   }
 }
 swipe.addEventListener('pointerdown', (e) => {
   swipe.setPointerCapture(e.pointerId); map.dragging.disable();
-  const move = (ev) => { const r = $('map').getBoundingClientRect(); swipeFrac = Math.min(.98, Math.max(.02, (ev.clientX - r.left) / r.width)); clipSwipe(); };
-  const up = () => { swipe.removeEventListener('pointermove', move); swipe.removeEventListener('pointerup', up); map.dragging.enable(); };
-  swipe.addEventListener('pointermove', move); swipe.addEventListener('pointerup', up);
+  const move = (ev) => { const r = $('map').getBoundingClientRect(); frac = Math.min(.97, Math.max(.03, (ev.clientX - r.left) / r.width)); clipSwipe(); };
+  const up = () => { swipe.removeEventListener('pointermove', move); map.dragging.enable(); };
+  swipe.addEventListener('pointermove', move); swipe.addEventListener('pointerup', up, { once: true });
 });
 map.on('move zoom zoomend moveend resize', clipSwipe);
 
-const sarModes = { none: 'No radar', pre: 'Pre: 23 Apr', post: 'Post: 5 May', swipe: 'Swipe pre | post', change: 'Change composite' };
-function setSar(mode) {
+function applyMap() {
   Object.values(sar).forEach(l => { map.removeLayer(l); });
-  swipeOn = mode === 'swipe';
-  swipe.style.display = $('lblPre').style.display = $('lblPost').style.display = swipeOn ? 'block' : 'none';
-  if (mode === 'swipe') { sar.pre.addTo(map); sar.post.addTo(map); requestAnimationFrame(clipSwipe); }
-  else if (sar[mode]) { sar[mode].addTo(map); const im = sar[mode].getElement(); if (im) im.style.clipPath = ''; }
-  document.querySelectorAll('[data-sar]').forEach(b => b.classList.toggle('on', b.dataset.sar === mode));
+  const show = state.sar === 'swipe' ? ['pre', 'post'] : sar[state.sar] ? [state.sar] : [];
+  show.forEach(k => { sar[k].addTo(map); sar[k].getElement().style.clipPath = ''; });
+  const sw = state.sar === 'swipe';
+  swipe.style.display = $('sideL').style.display = $('sideR').style.display = sw ? 'block' : 'none';
+  if (sw) requestAnimationFrame(clipSwipe);
+  Object.entries(bases).forEach(([k, l]) => k === state.base ? l.addTo(map) : map.removeLayer(l));
+  Object.entries(LAYERS).forEach(([k, o]) => state.on.has(k) ? o.layer.addTo(map) : map.removeLayer(o.layer));
+  renderMapUi();
 }
-function setBase(name) {
-  Object.values(bases).forEach(l => map.removeLayer(l)); bases[name].addTo(map);
-  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('on', b.dataset.base === name));
-}
-function setLayer(key, on) {
-  layers[key].on = on; on ? layers[key].layer.addTo(map) : map.removeLayer(layers[key].layer);
-  const cb = document.querySelector(`[data-layer="${key}"]`); if (cb) cb.checked = on;
-}
+const swatch = (k) => `<span class="sw ${LAYERS[k].cls || ''}" style="${LAYERS[k].sw}"></span>`;
 
-// ---------------- panel ----------------
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-function showTab(t) {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.id === t));
-}
+function renderMapUi() {
+  const t = T();
+  $('showing').textContent = t.showing[state.sar];
+  $('sideL').textContent = t.sideL; $('sideR').textContent = t.sideR; $('layersLbl').textContent = t.layers;
+  let rows = '';
+  if (state.sar === 'change') rows += `<span class="sw" style="background:#d83a3a"></span><span>${t.legendChange[0]}</span><span class="sw" style="background:#4fd0d0"></span><span>${t.legendChange[1]}</span>`;
+  else if (state.sar !== 'none') rows += `<span class="sw grad"></span><span>${t.legendRadar}</span>`;
+  ['flood', 'crop', 'perm', 'unc', 'roadsExp', 'roadsAll', 'prio', 'aoi'].forEach(k => { if (state.on.has(k)) rows += `${swatch(k)}<span>${t.L[k]}</span>`; });
+  if (state.on.has('val')) ORDER.forEach(c => rows += `<span class="sw dot" style="background:${CATHEX[c]}"></span><span>${t.cat[c]}</span>`);
+  if (state.on.has('dev')) rows += `${swatch('dev')}<span>${t.L.dev}</span>`;
+  $('legend').innerHTML = rows ? `<div class="key">${rows}</div>` : '';
 
-const S = Object.fromEntries(D.summary.map(r => [r.metric, r]));
-[['likely_newly_flooded_area', 'Likely newly flooded area', 0, false],
- ['potentially_exposed_cropland', 'Potentially exposed cropland', 0, false],
- ['potentially_exposed_drivable_roads', 'Exposed drivable roads', 1, true],
- ['potentially_exposed_all_roads', 'Exposed roads, all classes', 1, true]].forEach(([k, label, d, ind]) => {
-  const c = el('div', { class: 'card' }, el('span', { class: 'v', text: fmt(S[k].value, d) }), el('span', { class: 'u', text: S[k].unit }), el('div', { class: 'l', text: label }));
-  if (ind) c.append(el('span', { class: 'tag', text: 'indicative' }));
-  $('cards').append(c);
+  const seg = (obj, cur, attr) => Object.entries(obj).map(([k, v]) => `<button data-${attr}="${k}" class="${k === cur ? 'on' : ''}">${v}</button>`).join('');
+  const chk = (k) => `<label><input type="checkbox" data-layer="${k}" ${state.on.has(k) ? 'checked' : ''}>${swatch(k)}<span>${t.L[k]}</span></label>`;
+  $('layersBox').innerHTML = `<h3>${t.radar}</h3><div class="seg">${seg(t.sar, state.sar, 'sar')}</div>
+    <h3>${t.result}</h3>${['flood', 'crop', 'perm', 'unc', 'roadsExp', 'roadsAll', 'aoi'].map(chk).join('')}
+    <h3>${t.points}</h3>${['prio', 'val', 'dev'].map(chk).join('')}
+    <h3>${t.base}</h3><div class="seg">${seg(t.baseN, state.base, 'base')}</div>`;
+}
+$('layersBox').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sar) state.sar = b.dataset.sar; if (b.dataset.base) state.base = b.dataset.base; applyMap();
+});
+$('layersBox').addEventListener('change', (e) => { const k = e.target.dataset.layer; if (!k) return; e.target.checked ? state.on.add(k) : state.on.delete(k); applyMap(); });
+$('layersBtn').onclick = () => { const box = $('layersBox'); box.hidden = !box.hidden; $('layersBtn').setAttribute('aria-expanded', String(!box.hidden)); };
+document.querySelectorAll('.mapui').forEach(n => { L.DomEvent.disableClickPropagation(n); L.DomEvent.disableScrollPropagation(n); });
+map.on('click', () => { $('layersBox').hidden = true; $('layersBtn').setAttribute('aria-expanded', 'false'); });
+
+// ---------------------------------------------------------------------------
+// Story steps: each one sets the map and fills the panel
+// ---------------------------------------------------------------------------
+const NE = [[40.47, 68.40], [40.625, 68.565]];  // where most of the flooding is
+const STEPS = [
+  { sar: 'pre', base: 'None', on: ['aoi'], body: (t) => t.s1 },
+  { sar: 'post', base: 'None', on: ['aoi'], body: (t) => t.s2 },
+  { sar: 'swipe', base: 'None', on: ['aoi'], view: NE, body: (t) => t.s3 },
+  { sar: 'none', base: 'Satellite', on: ['aoi', 'flood', 'perm'], body: (t) => t.s4(fmt(S.likely_newly_flooded_area)) + `<div class="key">${swatch('flood')}<span>${t.L.flood}</span>${swatch('perm')}<span>${t.L.perm}</span>${swatch('aoi')}<span>${t.L.aoi}</span></div>` },
+  { sar: 'none', base: 'Satellite', on: ['aoi', 'flood', 'crop', 'roadsExp'], view: NE, body: (t) => {
+      const fig = [[S.likely_newly_flooded_area, 0, t.ha, false], [S.potentially_exposed_cropland, 0, t.ha, false], [S.potentially_exposed_drivable_roads, 1, t.km, true], [S.potentially_exposed_all_roads, 1, t.km, true]];
+      const rows = fig.map(([v, d, u, ind], i) => `<div class="row"><div class="lbl">${t.f[i]}${ind ? `<span class="tag">${t.indicative}</span>` : ''}<small>${t.fs[i]}</small></div><div class="val">${fmt(v, d)}<span>${u}</span></div></div>`).join('');
+      const roads = D.roads_by_class.map(r => `<tr><td>${esc(r.highway)}</td><td>${r.is_drivable ? t.yes : t.no}</td><td class="n">${fmt(r.exposed_km, 2)}</td></tr>`).join('');
+      return `${t.s5}<div class="figures">${rows}</div><div class="hint">${INFO}<span>${t.s5note}</span></div>
+        <div class="key">${swatch('flood')}<span>${t.L.flood}</span>${swatch('crop')}<span>${t.L.crop}</span>${swatch('roadsExp')}<span>${t.L.roadsExp}</span></div>
+        <h2>${t.roadsH}</h2><table><tr><th>${t.roadsCols[0]}</th><th>${t.roadsCols[1]}</th><th class="n">${t.roadsCols[2]}</th></tr>${roads}</table>`; } },
+  { sar: 'none', base: 'Satellite', on: ['aoi', 'flood', 'roadsExp', 'prio'], body: (t) => t.s6 + D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="num">${p.priority_rank}</span><span><span class="what">${t.type[p.asset_type] || esc(p.asset_type)}</span><div class="why">${esc(p.priority_reason)}</div><div class="meta">${esc(p.location_id)} · ${t.conf[p.confidence]}</div></span></button>`).join('') },
+  { sar: 'none', base: 'Satellite', on: ['aoi', 'flood', 'val'], body: (t) => {
+      const n = Object.fromEntries(ORDER.map(c => [c, D.validation.filter(v => v.category === c).length]));
+      const bar = ORDER.filter(c => n[c]).map(c => `<div style="flex:${n[c]};background:${CAT[c]}" title="${t.cat[c]}">${n[c]}</div>`).join('');
+      const counts = ORDER.map(c => `<tr><td><span class="dotc" style="background:${CAT[c]}"></span>${t.cat[c]}</td><td class="n"><b>${n[c]}</b></td></tr>`).join('');
+      const pts = D.validation.map(v => `<tr class="click" data-val="${esc(v.point_id)}"><td><span class="dotc" style="background:${CAT[v.category]}"></span>${esc(v.point_id)}</td><td>${t.ref[v.suggested_label]}</td><td>${t.ref[v.model_output]}</td><td class="n">${v.d_vv_db.toFixed(1)}</td><td class="n">${v.d_vh_db.toFixed(1)}</td></tr>`).join('');
+      return `${t.s7}<div class="bar">${bar}</div><table>${counts}<tr><td><b>${t.total}</b></td><td class="n"><b>${D.validation.length}</b></td></tr></table>
+        <p style="margin-top:12px"><b>${t.s7read}</b></p><div class="hint">${INFO}<span>${t.s7note}</span></div>
+        <h2>${t.perPoint}</h2><table><tr>${t.pointCols.map((c, i) => `<th class="${i > 2 ? 'n' : ''}">${c}</th>`).join('')}</tr>${pts}</table>`; } },
+  { sar: 'change', base: 'None', on: ['aoi', 'unc'], body: (t) => `${t.s8}<h2>${t.methodH}</h2><ol class="plain">${t.method(P).map(x => `<li>${x}</li>`).join('')}</ol>
+      <h2>${t.limitsH}</h2><ol class="plain">${t.limits.map(x => `<li>${x}</li>`).join('')}</ol>
+      <h2>${t.paramsH}</h2><table>${Object.entries(P).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="n">${v}</td></tr>`).join('')}</table>
+      <h2>${t.dataH}</h2><p>${t.data}</p>` },
+];
+const INFO = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--brand-strong)" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.6v.4" stroke-linecap="round"/></svg>';
+
+function renderPanel() {
+  const t = T();
+  document.documentElement.lang = lang;
+  $('brandName').textContent = BRAND.name; $('brandSub').textContent = BRAND.sub[lang];
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('rail').innerHTML = t.steps.map((s, i) => `<button data-step="${i}" class="${i === step ? 'on' : i < step ? 'done' : ''}" title="${s.t}" aria-label="${i + 1}. ${s.t}">${i + 1}</button>`).join('');
+  $('story').innerHTML = `<h1>${t.steps[step].t}</h1>` + STEPS[step].body(t);
+  $('story').scrollTop = 0;
+  $('prev').textContent = t.prev; $('prev').disabled = step === 0;
+  $('next').textContent = step === STEPS.length - 1 ? t.restart : `${t.next}: ${t.steps[step + 1].short}`;
+  $('count').textContent = `${step + 1} ${t.of} ${STEPS.length}`;
+}
+function go(i, moveMap = true) {
+  step = (i + STEPS.length) % STEPS.length;
+  const s = STEPS[step];
+  if (moveMap) { state.sar = s.sar; state.base = s.base; state.on = new Set(s.on); map.closePopup(); applyMap(); map.flyToBounds(s.view || D.bounds, { padding: [10, 10], duration: .6 }); }
+  renderPanel();
+  try { history.replaceState(null, '', '#' + (step + 1)); } catch (e) {}
+}
+$('rail').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) go(+b.dataset.step); });
+$('prev').onclick = () => go(step - 1);
+$('next').onclick = () => go(step === STEPS.length - 1 ? 0 : step + 1);
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowRight' && step < STEPS.length - 1) go(step + 1);
+  if (e.key === 'ArrowLeft' && step > 0) go(step - 1);
+});
+$('story').addEventListener('click', (e) => {
+  const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
+  if (p) { const m = prioMarkers[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
+  if (v) { const m = valMarkers[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
+});
+document.querySelector('.lang').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  lang = b.dataset.lang; try { localStorage.setItem('lang', lang); } catch (err) {}
+  renderPanel(); renderMapUi();
 });
 
-$('roadsTable').append(el('tr', {}, el('th', { text: 'highway' }), el('th', { text: 'drivable' }), el('th', { class: 'n', text: 'exposed km' })));
-D.roads_by_class.forEach(r => $('roadsTable').append(el('tr', {}, el('td', { text: r.highway }), el('td', { text: r.is_drivable ? 'yes' : 'no' }), el('td', { class: 'n', text: fmt(r.exposed_km, 2) }))));
-
-for (const [mode, label] of Object.entries(sarModes)) {
-  const b = el('button', { 'data-sar': mode, text: label }); b.onclick = () => setSar(mode); $('sarSeg').append(b);
-}
-[['swipe', 'Swipe pre | post radar'], ['change', 'Change composite'], ['none', 'Flood map only']].forEach(([mode, label]) => {
-  const b = el('button', { text: label }); b.onclick = () => { setSar(mode); if (mode !== 'none') setBase('None'); else setBase('Satellite'); }; $('quick').append(b);
-});
-Object.keys(bases).forEach(name => { const b = el('button', { 'data-base': name, text: name }); b.onclick = () => setBase(name); $('baseSeg').append(b); });
-for (const [key, L_] of Object.entries(layers)) {
-  const cb = el('input', { type: 'checkbox', 'data-layer': key }); cb.checked = L_.on; cb.onchange = () => setLayer(key, cb.checked);
-  const sw = el('span', { class: 'sw' + (L_.dot ? ' dot' : '') }); sw.style.background = L_.color; if (key === 'aoi') sw.style.border = '2px dashed #fff';
-  $('toggles').append(el('label', { class: 'row' }, cb, sw, el('span', { text: L_.name })));
-  if (L_.on) L_.layer.addTo(map);
-}
-
-D.priority.forEach(p => {
-  const card = el('div', { class: 'prio' },
-    el('div', { class: 'top' }, el('span', { class: 'rank', text: p.priority_rank }), el('span', { class: 'type', text: p.asset_type.replace('_', ' ') }), el('span', { class: 'conf ' + p.confidence, text: p.confidence })),
-    el('p', { text: p.priority_reason }), el('small', { text: `${p.location_id} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` }));
-  card.onclick = () => { setLayer('prio', true); map.flyTo([p.lat, p.lon], 14, { duration: .8 }); prioMarkers[p.location_id].openPopup(); };
-  $('prioList').append(card);
-});
-
-const order = ['correctly_detected_flooding', 'false_positives', 'missed_flooding', 'correctly_non_flooded', 'uncertain_cases'];
-const counts = Object.fromEntries(order.map(c => [c, D.validation.filter(v => v.category === c).length]));
-order.forEach(c => { if (!counts[c]) return; const d = el('div', { text: counts[c], title: catName[c] }); d.style.background = catColor[c]; d.style.flex = counts[c]; $('valBar').append(d); });
-$('valCounts').append(el('tr', {}, el('th', { text: 'Category' }), el('th', { text: 'Reference' }), el('th', { text: 'Map' }), el('th', { class: 'n', text: 'Count' })));
-const refMap = { correctly_detected_flooding: ['Flooded', 'Flooded'], false_positives: ['Non-flooded', 'Flooded'], missed_flooding: ['Flooded', 'Non-flooded'], correctly_non_flooded: ['Non-flooded', 'Non-flooded'], uncertain_cases: ['uncertain', 'Any'] };
-order.forEach(c => { const sw = el('span', { class: 'sw dot' }); sw.style.background = catColor[c]; sw.style.display = 'inline-block'; sw.style.marginRight = '6px';
-  $('valCounts').append(el('tr', {}, el('td', {}, sw, catName[c]), el('td', { text: refMap[c][0] }), el('td', { text: refMap[c][1] }), el('td', { class: 'n', text: counts[c] }))); });
-$('valCounts').append(el('tr', {}, el('td', { text: 'Total' }), el('td'), el('td'), el('td', { class: 'n', text: D.validation.length })));
-$('valTable').append(el('tr', {}, el('th', { text: 'Point' }), el('th', { text: 'Reference' }), el('th', { text: 'Map' }), el('th', { class: 'n', text: 'ΔVV' }), el('th', { class: 'n', text: 'ΔVH' })));
-D.validation.forEach(v => { const tr = el('tr', {}, el('td', { text: v.point_id }), el('td', { text: v.suggested_label }), el('td', { text: v.model_output }), el('td', { class: 'n', text: v.d_vv_db.toFixed(1) }), el('td', { class: 'n', text: v.d_vh_db.toFixed(1) }));
-  tr.style.cursor = 'pointer'; tr.firstChild.style.borderLeft = '3px solid ' + catColor[v.category]; tr.onclick = () => { setLayer('val', true); map.flyTo([v.lat, v.lon], 14, { duration: .8 }); }; $('valTable').append(tr); });
-
-const P = D.run.parameters;
-[`<b>Speckle filter.</b> Lee filter, ${P.lee_window}&times;${P.lee_window} window, on pre and post VV and VH.`,
- `<b>Directional change.</b> Difference = post minus pre in dB. A pixel is a candidate only if backscatter <b>dropped</b> by at least ${Math.abs(P.drop_db)} dB (power at least halved).`,
- `<b>Looks like water afterwards.</b> Post-event VV &le; ${P.post_vv_max_db} dB and VH &le; ${P.post_vh_max_db} dB (Otsu thresholds of the post image).`,
- `<b>Both polarisations must agree.</b> VV and VH each pass steps 2 and 3. Where only one passes, the pixel is an uncertain zone and is not counted.`,
- `<b>Permanent water removed.</b> <code>permanent_water_mask == 1</code> plus a ${P.perm_water_buffer_px * 10} m shoreline guard. The reservoir drawdown raises backscatter, so the drop rule never counts it.`,
- `<b>Clean-up.</b> 3&times;3 opening, patches under ${P.min_patch_px / 100} ha removed, holes under ${P.max_hole_px / 100} ha filled.`,
- `<b>Exposure.</b> Flood mask &times; ESA WorldCover 2020 cropland; OSM road lines clipped to the flood polygons, length of the clipped part only. Everything in EPSG:32642.`,
-].forEach(h => { const li = document.createElement('li'); li.innerHTML = h; $('steps').append(li); });
-Object.entries(P).forEach(([k, v]) => $('params').append(el('tr', {}, el('td', {}, el('code', { text: k })), el('td', { class: 'n', text: v }))));
-$('params').append(el('tr', {}, el('td', { text: 'Pilot area' }), el('td', { class: 'n', text: fmt(D.run.aoi_ha) + ' ha' })));
-$('params').append(el('tr', {}, el('td', { text: 'Uncertain single-polarisation area' }), el('td', { class: 'n', text: fmt(D.run.uncertain_single_pol_ha) + ' ha' })));
-
-setBase('Satellite'); setSar('none');
-L.control.scale({ imperial: false }).addTo(map);
+document.title = `${BRAND.name} · Sardoba flood map`;
+go(Math.min(STEPS.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1);
 </script>
 </body>
 </html>
