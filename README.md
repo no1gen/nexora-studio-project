@@ -4,6 +4,8 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 
 - **Team:** Nexora Studio
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
+- **Live site (no install needed):** https://no1gen.github.io/sardoba-flood-impact/
+- **Flood map directly:** https://no1gen.github.io/sardoba-flood-impact/dashboard.html
 
 ### Team
 
@@ -45,13 +47,15 @@ Road breakdown by OSM `highway` class: [`outputs/exposed_roads_by_class.csv`](ou
 | Uncertain cases | uncertain | Any | 8 | all 8 mapped as non-flooded |
 | **Total** | | | **36** | |
 
-Per-point results: [`outputs/validation_results.csv`](outputs/validation_results.csv).
+Per-point results with a one-line reason for each point: [`outputs/validation_results.csv`](outputs/validation_results.csv). Full report: [`outputs/validation.json`](outputs/validation.json).
+
+On the 28 labelled points (uncertain ones left out) the sample scores are accuracy 0.82, precision 1.00, recall 0.64, F1 0.78. They are reported for completeness and describe this sample only.
 
 These counts describe the checked sample only. They are not an area-wide accuracy estimate. The pattern (0 false positives, 5 misses) says the map is conservative: it is more likely to under-report flooding than to over-report it.
 
 ## Method
 
-All steps are in [`src/flood_pipeline.py`](src/flood_pipeline.py). Every parameter is a named constant at the top of that file.
+Loading and checking the data is in [`src/load_data.py`](src/load_data.py); detection, exposure, the sample check and the priority list are in [`src/flood_pipeline.py`](src/flood_pipeline.py). Every parameter is a named constant at the top of that file.
 
 1. **Speckle filter.** Lee filter, 5x5 window, applied in linear power to pre and post VV and VH.
 2. **Directional change.** `difference = post - pre` in dB. A pixel is a candidate only if backscatter **decreased** by at least 3 dB (power at least halved). An undirected absolute difference is not used, so the reservoir drawdown, which *raises* backscatter on drained margins, cannot be counted as flooding.
@@ -64,7 +68,22 @@ All steps are in [`src/flood_pipeline.py`](src/flood_pipeline.py). Every paramet
 
 ### How the parameters were chosen
 
-Only the 10 development points (`dev_examples.gpkg`) were used. The 36 validation points were not used to tune anything.
+Only the 10 development points (`dev_examples.gpkg`) were used. The 36 validation points were not used to tune anything, and no parameter was changed after the sample check was run.
+
+First, six ways of thresholding were scored on the development points ([`outputs/dev_option_scores.csv`](outputs/dev_option_scores.csv)):
+
+| Option | DEV flooded found | DEV non-flooded correct | Flooded area (ha) |
+|---|---|---|---|
+| Otsu on VV change only (-1.58 dB) | 4/5 | 4/4 | 15,816 |
+| Otsu on VH change only (-0.87 dB) | 4/5 | 4/4 | 16,626 |
+| Manual -3 dB, VV only | 4/5 | 4/4 | 12,773 |
+| Manual -3 dB, VH only | 4/5 | 4/4 | 10,204 |
+| Manual -3 dB, VV and VH | 4/5 | 4/4 | 9,088 |
+| **Manual -3 dB, VV and VH, dark after (used)** | **4/5** | **4/4** | **8,955** |
+
+All six score the same: ten points are too few to separate them, while the area ranges from about 9,000 to 16,600 ha. The choice therefore rests on the brief, not on the points: it warns that wet irrigated fields darken the signal, so both polarisations are required, and among equal scores the most cautious option is taken.
+
+Then the drop threshold itself was varied for the chosen rule:
 
 | Drop threshold | Flooded area (ha) | DEV flooded detected | DEV non-flooded correct |
 |---|---|---|---|
@@ -98,55 +117,83 @@ Only the 10 development points (`dev_examples.gpkg`) were used. The 36 validatio
 ## Repository layout
 
 ```
-src/flood_pipeline.py   detection, exposure, sample check, priority list -> outputs/
-src/build_web.py        builds the web map layers -> docs/
-docs/index.html         interactive map (static, no server code)
-outputs/                required deliverables
-requirements.txt        tested dependency list
+download_data.py        downloads and unzips the organisers' data pack into data/
+run_all.py              one command: reproduces every result from the data pack
+src/load_data.py        loads every layer, prints CRS / resolution / extent / counts, clips to the boundary
+src/flood_pipeline.py   detection, the four numbers, sample check, priority list -> outputs/
+src/build_web.py        layers, pictures and data for the website -> docs/
+docs/index.html         landing page: what the project is, before/after slider, results
+docs/dashboard.html     the flood map (with app.js, style.css, base.css, data.js)
+outputs/                deliverables
+requirements.txt        tested dependency list (pinned versions)
 ```
 
 ### Deliverables in `outputs/`
 
-`summary_metrics.csv`, `exposed_roads_by_class.csv`, `validation_results.csv`, `priority_locations.csv`, `priority_locations.geojson`, `new_flood_extent.gpkg`, `exposed_roads.gpkg`, `exposed_cropland.gpkg`, `exposed_cropland.tif` (all analysis layers in EPSG:32642), plus `new_flood_extent.tif`, `flood_by_landcover.csv`, `dev_check.csv`, `sensitivity_drop_threshold.csv`, `run_info.json`.
+Required by the brief: `summary_metrics.csv`, `exposed_roads_by_class.csv`, `validation_results.csv`, `priority_locations.csv`, `priority_locations.geojson`, `new_flood_extent.gpkg`, `exposed_roads.gpkg`, `exposed_cropland.gpkg`, `exposed_cropland.tif` (analysis layers in EPSG:32642).
+
+Extra: `results.json` (the four numbers, their definitions, parameters, cross-checks), `validation.json`, `dev_option_scores.csv`, `sensitivity_drop_threshold.csv`, `dev_check.csv`, `flood_by_landcover.csv`, `new_flood_extent.tif`, `run_info.json`, `quicklook_before_20200423.png`, `quicklook_after_20200505.png`, and `geojson/` (flood, flooded cropland, exposed roads, pilot boundary in EPSG:4326 for web maps and GIS).
 
 ## How to run
 
-Tested on macOS with Python 3.12. Runs on an ordinary laptop in under a minute.
+**To only look at the result, open the live site.** Nothing to install: https://no1gen.github.io/sardoba-flood-impact/
+
+To reproduce everything from the raw data you need Python 3.11 or newer (tested with 3.12 on macOS) and about 500 MB of disk. The whole run takes a couple of minutes on an ordinary laptop.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone --depth 1 https://github.com/no1gen/sardoba-flood-impact.git
+cd sardoba-flood-impact
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-**Data pack (not committed).** Download `uzspace_ch1_sardoba_flood_pack.zip` (about 88 MB) from the Challenge 1 Local Data Pack folder on Google Drive (also on hackathon.uzspace.uz) and unzip it so that this path exists:
+**1. Get the data pack (it is not in this repository, as the brief requires).**
+
+```bash
+python download_data.py
+```
+
+This downloads `uzspace_ch1_sardoba_flood_pack.zip` (about 88 MB) from the Challenge 1 Google Drive folder and unzips it into `data/`. If the download fails, get the zip by hand from that folder (also on hackathon.uzspace.uz) and unzip it so that this path exists:
 
 ```
 data/uzspace_ch1_sardoba_flood_pack/01_aoi/pilot_boundary.gpkg
 ```
 
-Then:
+**2. Run the analysis.**
 
 ```bash
-python src/flood_pipeline.py     # writes outputs/
-python src/build_web.py          # writes docs/layers and docs/data.js
-python -m http.server 8765 --directory docs
+python run_all.py
 ```
 
-Open http://localhost:8765 to view the map.
+It loads and checks every layer, builds the flood mask, computes the four numbers, runs the sample check, and rebuilds the website data. Results appear in `outputs/`. The numbers come out identical on every run; the `.gpkg` files only get a new internal timestamp. A data pack in another place can be given with `python run_all.py --pack /path/to/pack`.
 
-## The dashboard
+**3. View the website locally.**
 
-`docs/index.html` is a static page (no server code). One sidebar, one map.
+```bash
+python -m http.server 8000 --directory docs
+```
 
-- **Header:** radar image before (23 Apr 2020), dam breach (1 May), radar image after (5 May, day 4).
+Open http://localhost:8000.
+
+## The website
+
+Static files in `docs/`, no server code, published with GitHub Pages.
+
+**Landing page** (`index.html`): what the project is, a slider between the real radar images of 23 April and 5 May, the four results, the method in three steps, the 36-point check, and a link to the flood map.
+
+**Flood map** (`dashboard.html`):
+
 - **Map views:** Flood map, Before, After, Compare (drag a handle between the two radar images).
 - **Check any point:** click the map to read the radar signal before and after, the change in dB, the verdict for that point and the reason in plain words.
-- **Overview:** the four required numbers with their share of the area or network, roads by OSM class, new water by land type.
+- **Overview:** the four required numbers with their share of the area or network, the sample-check counts, roads by OSM class, new water by land type, GeoJSON downloads.
 - **Priorities:** ranked places to inspect; click one to fly there.
 - **Accuracy:** the 36 validation points in a matrix and a per-point list.
-- **Method:** the rule step by step, sensitivity to the threshold, limits, data, run settings.
-- **Layers:** switch result layers, the 36 check points, unsure zones, and the background map.
+- **How it works:** the rule step by step, sensitivity to the threshold, limits, data, run settings.
+- **Layers:** result layers, the 36 check points, unsure zones, background map.
+- A four-step guided tour is shown on first visit and can be skipped.
+
+The pictures on the landing page are the same Sentinel-1 data, noise-filtered and resampled for display. All measurements use the original 10 m grid.
 
 ## Data sources
 
@@ -164,8 +211,9 @@ Contains modified Copernicus Sentinel data [2020].
 
 Significant AI-assisted components, disclosed as the rules require:
 
-- **Code.** `src/flood_pipeline.py`, `src/build_web.py` and `docs/index.html` were written with an AI coding assistant (Claude Code) under the team's direction.
+- **Code.** The Python scripts (`download_data.py`, `run_all.py`, `src/*.py`) and the website (`docs/*.html`, `*.css`, `*.js`) were written with an AI coding assistant (Claude Code) under the team's direction.
+- **Logo.** The Mirob logo mark was generated with an AI image model (Higgsfield, Recraft V4.1). The untouched output is kept as `docs/brand/mirob-mark.original.svg`.
 - **Text.** The first draft of this README was AI-assisted and then edited by the team.
-- **Not AI-generated:** the satellite data, reference layers and validation labels (all from the organisers' data pack), and every number in `outputs/`, which is computed by the pipeline from that data and can be reproduced with the commands above.
+- **Not AI-generated:** the satellite data, reference layers and validation labels (all from the organisers' data pack), every satellite picture and map on the website, and every number in `outputs/`, which is computed by the pipeline from that data and can be reproduced with the commands above. No AI upscaling or image generation was applied to any satellite image.
 
 What the team did: chose the challenge and the change-detection approach, set and checked the parameters on the 10 development points, ran the pipeline, inspected results on the map point by point, reviewed the 36-point sample check and its errors, and decided what the dashboard must show. No AI output is used as validation: the sample check compares the map with the organisers' independent Sentinel-2 reference labels.
