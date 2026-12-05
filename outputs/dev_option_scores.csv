@@ -1,0 +1,7 @@
+option,dev_flooded_found,dev_non_flooded_correct,flooded_ha
+Otsu on VV change only (-1.58 dB),4/5,4/4,15816.2
+Otsu on VH change only (-0.87 dB),4/5,4/4,16625.5
+"Manual -3 dB, VV only",4/5,4/4,12773.2
+"Manual -3 dB, VH only",4/5,4/4,10203.5
+"Manual -3 dB, VV and VH",4/5,4/4,9087.7
+"Manual -3 dB, VV and VH, dark after (USED)",4/5,4/4,8954.9

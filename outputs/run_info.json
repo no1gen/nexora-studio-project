@@ -20,9 +20,11 @@
   "flood_patches": 777,
   "priority_locations": 13,
   "uncertain_single_pol_ha": 896.7,
-  "otsu_post_event_thresholds_db": {
+  "otsu_thresholds_db": {
     "post_vv_db": -12.02,
-    "post_vh_db": -18.72
+    "post_vh_db": -18.72,
+    "change_vv_db": -1.58,
+    "change_vh_db": -0.87
   },
   "totals_in_aoi": {
     "cropland_ha": 64186.8,

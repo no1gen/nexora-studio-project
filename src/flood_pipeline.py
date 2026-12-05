@@ -14,6 +14,7 @@ pack's native 10 m grid, strictly inside 01_aoi/pilot_boundary.gpkg.
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import geopandas as gpd
@@ -133,54 +134,70 @@ def write_mask_tif(path: Path, mask: np.ndarray, profile: dict) -> None:
 # --------------------------------------------------------------------------
 # Step 1 - flood detection
 # --------------------------------------------------------------------------
-def detect_flood(drop_db: float = DROP_DB, post_vv_max: float = POST_VV_MAX_DB, post_vh_max: float = POST_VH_MAX_DB) -> dict:
+@lru_cache(maxsize=2)
+def prepare(pack: Path) -> dict:
+    """Load the radar images and masks once and speckle-filter them (reused by every option we try)."""
     pre_vv_raw, transform, profile = read_raster("02_sar/s1a_pre_20200423_vv_db.tif")
     post_vv_raw, _, _ = read_raster("02_sar/s1a_post_20200505_vv_db.tif")
     pre_vh_raw, _, _ = read_raster("02_sar/s1a_pre_20200423_vh_db.tif")
     post_vh_raw, _, _ = read_raster("02_sar/s1a_post_20200505_vh_db.tif")
     perm_water, _, _ = read_raster("03_water/permanent_water_mask.tif")
 
+    # Speckle filter, then change = after minus before (dB). Negative = the signal fell.
     pre_vv, post_vv = lee_filter_db(pre_vv_raw), lee_filter_db(post_vv_raw)
     pre_vh, post_vh = lee_filter_db(pre_vh_raw), lee_filter_db(post_vh_raw)
     d_vv, d_vh = post_vv - pre_vv, post_vh - pre_vh
 
-    aoi = gpd.read_file(PACK / "01_aoi" / "pilot_boundary.gpkg").to_crs(CRS)
+    aoi = gpd.read_file(pack / "01_aoi" / "pilot_boundary.gpkg").to_crs(CRS)
     in_aoi = features.geometry_mask(aoi.geometry, out_shape=pre_vv.shape, transform=transform, invert=True)
 
+    # Water that was already there before the flood, grown by a small shoreline guard.
     permanent = perm_water == 1
     permanent_buffered = ndi.binary_dilation(permanent, iterations=PERM_WATER_BUFFER_PX)
-
-    # Directional rule: backscatter must DROP and the post image must be dark,
-    # in both polarisations. Reservoir drawdown raises backscatter, so it never
-    # passes; wet irrigated soil rarely passes both the VV and the VH test.
-    vv_rule = (d_vv <= drop_db) & (post_vv <= post_vv_max)
-    vh_rule = (d_vh <= drop_db) & (post_vh <= post_vh_max)
-    candidate = vv_rule & vh_rule
     usable = in_aoi & ~permanent_buffered & np.isfinite(d_vv) & np.isfinite(d_vh)
+
+    # Otsu thresholds: an automatic split of a picture into a dark and a bright group.
+    land = in_aoi & ~permanent & np.isfinite(post_vv) & np.isfinite(post_vh)
+    otsu = dict(
+        post_vv_db=round(float(threshold_otsu(post_vv[land])), 2), post_vh_db=round(float(threshold_otsu(post_vh[land])), 2),
+        change_vv_db=round(float(threshold_otsu(d_vv[usable])), 2), change_vh_db=round(float(threshold_otsu(d_vh[usable])), 2),
+    )
+    return dict(transform=transform, profile=profile, aoi=aoi, in_aoi=in_aoi,
+                pre_vv=pre_vv, post_vv=post_vv, pre_vh=pre_vh, post_vh=post_vh, d_vv=d_vv, d_vh=d_vh,
+                permanent=permanent, permanent_buffered=permanent_buffered, usable=usable, otsu=otsu)
+
+
+def detect_flood(drop_db: float = DROP_DB, post_vv_max: float = POST_VV_MAX_DB, post_vh_max: float = POST_VH_MAX_DB,
+                 channels: tuple[str, ...] = ("vv", "vh"), require_dark: bool = True) -> dict:
+    """Make the flood mask. The default arguments are the final method; the others exist to compare options."""
+    p = prepare(PACK)
+    d_vv, d_vh, usable = p["d_vv"], p["d_vh"], p["usable"]
+
+    # Directional rule: backscatter must DROP (and, by default, the post image must be dark).
+    # Reservoir drawdown raises backscatter, so it never passes; wet irrigated soil rarely
+    # passes both the VV and the VH test.
+    vv_rule, vh_rule = d_vv <= drop_db, d_vh <= drop_db
+    if require_dark:
+        vv_rule &= p["post_vv"] <= post_vv_max
+        vh_rule &= p["post_vh"] <= post_vh_max
+    candidate = np.ones_like(usable)
+    if "vv" in channels:
+        candidate &= vv_rule
+    if "vh" in channels:
+        candidate &= vh_rule
 
     flood = candidate & usable
     flood = ndi.binary_opening(flood, structure=np.ones((3, 3)))  # remove isolated speckle
-    flood = remove_small(flood, MIN_PATCH_PX)
+    flood = remove_small(flood, MIN_PATCH_PX)                      # remove tiny clusters
     holes = ~flood & usable
-    flood = flood | (holes & ~remove_small(holes, MAX_HOLE_PX))  # fill small holes
+    flood = flood | (holes & ~remove_small(holes, MAX_HOLE_PX))    # fill small holes
     flood &= usable
 
     # Single-polarisation detections: evidence is contradictory, reported as
     # "uncertain zones" for field checks, never counted in the flood totals.
     single_pol = (vv_rule ^ vh_rule) & usable & ~flood
     single_pol = remove_small(ndi.binary_opening(single_pol, structure=np.ones((3, 3))), 200)
-
-    # Audit trail for the "dark after the event" thresholds: Otsu split of the
-    # post-event image over non-permanent-water pixels.
-    land = ~permanent & np.isfinite(post_vv) & np.isfinite(post_vh)
-    otsu = dict(post_vv_db=round(float(threshold_otsu(post_vv[land])), 2), post_vh_db=round(float(threshold_otsu(post_vh[land])), 2))
-
-    return dict(
-        transform=transform, profile=profile, aoi=aoi, in_aoi=in_aoi,
-        pre_vv=pre_vv, post_vv=post_vv, pre_vh=pre_vh, post_vh=post_vh, d_vv=d_vv, d_vh=d_vh,
-        permanent=permanent, permanent_buffered=permanent_buffered, usable=usable,
-        flood=flood, single_pol=single_pol, otsu=otsu,
-    )
+    return dict(p, flood=flood, single_pol=single_pol)
 
 
 # --------------------------------------------------------------------------
@@ -359,6 +376,36 @@ def dev_check(flood: np.ndarray, transform) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def dev_score(flood: np.ndarray, transform) -> tuple[str, str]:
+    """Score a flood mask on the development points: (flooded found, non-flooded kept dry)."""
+    dev = dev_check(flood, transform)
+    wet, dry = dev[dev["label"] == "flooded"], dev[dev["label"] == "non_flooded"]
+    return (f"{(wet.model_output == 'flooded').sum()}/{len(wet)}", f"{(dry.model_output == 'non_flooded').sum()}/{len(dry)}")
+
+
+def dev_options() -> pd.DataFrame:
+    """Try several ways of thresholding and score each one on the 10 development points ONLY.
+
+    The 36 validation points are never read here.
+    """
+    otsu = prepare(PACK)["otsu"]
+    options = [
+        (f"Otsu on VV change only ({otsu['change_vv_db']} dB)", dict(drop_db=otsu["change_vv_db"], channels=("vv",), require_dark=False)),
+        (f"Otsu on VH change only ({otsu['change_vh_db']} dB)", dict(drop_db=otsu["change_vh_db"], channels=("vh",), require_dark=False)),
+        ("Manual -3 dB, VV only", dict(drop_db=-3.0, channels=("vv",), require_dark=False)),
+        ("Manual -3 dB, VH only", dict(drop_db=-3.0, channels=("vh",), require_dark=False)),
+        ("Manual -3 dB, VV and VH", dict(drop_db=-3.0, require_dark=False)),
+        ("Manual -3 dB, VV and VH, dark after (USED)", dict(drop_db=-3.0)),
+    ]
+    rows = []
+    for name, kwargs in options:
+        res = detect_flood(**kwargs)
+        found, kept_dry = dev_score(res["flood"], res["transform"])
+        rows.append(dict(option=name, dev_flooded_found=found, dev_non_flooded_correct=kept_dry,
+                         flooded_ha=round(float(res["flood"].sum() * PIXEL_HA), 1)))
+    return pd.DataFrame(rows)
+
+
 def sensitivity() -> pd.DataFrame:
     """How the flooded area and the DEV-point agreement react to the drop threshold."""
     rows = []
@@ -435,7 +482,7 @@ def main() -> None:
                         min_patch_px=MIN_PATCH_PX, max_hole_px=MAX_HOLE_PX),
         flood_patches=int(len(flood_polys)), priority_locations=int(len(prio)),
         uncertain_single_pol_ha=round(float(res["single_pol"].sum() * PIXEL_HA), 1),
-        otsu_post_event_thresholds_db=res["otsu"],
+        otsu_thresholds_db=res["otsu"],
         totals_in_aoi=dict(
             cropland_ha=round(float(((cropland == 1) & res["in_aoi"]).sum() * PIXEL_HA), 1),
             permanent_water_ha=round(float((res["permanent"] & res["in_aoi"]).sum() * PIXEL_HA), 1),
@@ -451,10 +498,13 @@ def main() -> None:
     dev.to_csv(OUT / "dev_check.csv", index=False)
     sens = sensitivity()
     sens.to_csv(OUT / "sensitivity_drop_threshold.csv", index=False)
+    options = dev_options()
+    options.to_csv(OUT / "dev_option_scores.csv", index=False)
 
     print(summary[["metric", "value", "unit"]].to_string(index=False))
-    print("\nOtsu thresholds of the post-event image (dB):", res["otsu"])
+    print("\nOtsu thresholds (dB):", res["otsu"])
     print("\nDevelopment points:\n", dev.to_string(index=False))
+    print("\nThreshold options scored on the 10 development points only:\n", options.to_string(index=False))
     print("\nSensitivity to the drop threshold (not tuned on validation points):\n", sens.to_string(index=False))
     print("\nExposed roads by OSM class:\n", by_class.to_string(index=False))
     print(f"\n{len(prio)} priority locations, {len(flood_polys)} flood patches -> {OUT}")
