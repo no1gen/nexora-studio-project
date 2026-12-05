@@ -137,17 +137,16 @@ Open http://localhost:8765 to view the map.
 
 ## The dashboard
 
-A single-screen analysis dashboard (`docs/index.html`, static, no server code):
+`docs/index.html` is a static page (no server code). One sidebar, one map.
 
-- **Timeline** in the header: Sentinel-2 reference (19 Apr), Sentinel-1A pre-event (23 Apr, T-8 d), breach (1 May, T0), Sentinel-1A post-event (5 May, T+4 d).
-- **Impact panel:** the four required numbers, each with its share of the pilot area, of cropland, or of the road network.
-- **Radar evidence:** pre image, post image, swipe between them, change composite (red = backscatter decreased).
-- **Layers:** new flooding, exposed cropland, permanent water, uncertain single-polarisation zones, exposed roads, road network, pilot boundary, priority locations, validation and development points.
-- **Pixel inspector:** click anywhere on the map to read pre/post VV and VH backscatter, the change, which detection rules the pixel passes, its final class and land cover.
-- **Priority:** ranked table; click a row to fly to the location and read the reasoning.
-- **Validation:** matrix of the 5 categories over the 36 points and a per-point table.
-- **Breakdown:** flooded area by land cover, exposed road length by OSM class, sensitivity of the flooded area to the drop threshold, footprint statistics.
-- **Method:** the rule, the exact run parameters, known error sources.
+- **Header:** radar image before (23 Apr 2020), dam breach (1 May), radar image after (5 May, day 4).
+- **Map views:** Flood map, Before, After, Compare (drag a handle between the two radar images).
+- **Check any point:** click the map to read the radar signal before and after, the change in dB, the verdict for that point and the reason in plain words.
+- **Overview:** the four required numbers with their share of the area or network, roads by OSM class, new water by land type.
+- **Priorities:** ranked places to inspect; click one to fly there.
+- **Accuracy:** the 36 validation points in a matrix and a per-point list.
+- **Method:** the rule step by step, sensitivity to the threshold, limits, data, run settings.
+- **Layers:** switch result layers, the 36 check points, unsure zones, and the background map.
 
 ## Data sources
 
@@ -163,4 +162,10 @@ Contains modified Copernicus Sentinel data [2020].
 
 ## Use of AI tools
 
-`TODO: the team must write this section in its own words.` Draft of the facts: the Python pipeline, the web map and the first draft of this README were written with an AI coding assistant (Claude Code). The team chose the challenge approach, reviewed the code, ran it, checked the results on the map and against the development points, and is responsible for the parameter choices explained above.
+Significant AI-assisted components, disclosed as the rules require:
+
+- **Code.** `src/flood_pipeline.py`, `src/build_web.py` and `docs/index.html` were written with an AI coding assistant (Claude Code) under the team's direction.
+- **Text.** The first draft of this README was AI-assisted and then edited by the team.
+- **Not AI-generated:** the satellite data, reference layers and validation labels (all from the organisers' data pack), and every number in `outputs/`, which is computed by the pipeline from that data and can be reproduced with the commands above.
+
+What the team did: chose the challenge and the change-detection approach, set and checked the parameters on the 10 development points, ran the pipeline, inspected results on the map point by point, reviewed the 36-point sample check and its errors, and decided what the dashboard must show. No AI output is used as validation: the sample check compares the map with the organisers' independent Sentinel-2 reference labels.

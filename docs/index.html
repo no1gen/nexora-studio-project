@@ -3,139 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mirob · Sardoba flood impact analysis</title>
+<title>Mirob · Sardoba flood impact</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root {
-    --bg: #0e1012; --panel: #15181b; --panel-2: #1c2024; --line: #2b3036; --line-2: #3a4048;
-    --ink: #eceff2; --ink-2: #a3acb6; --ink-3: #7d8792;
-    --brand: oklch(0.70 0.17 45); --brand-dim: oklch(0.70 0.17 45 / 0.16);
-    --water: #3ba3ff; --crop: #c6f432; --perm: #2654c4; --unc: #ffd400; --road: #ff4d4f;
-    --tp: #2fbf71; --fn: #ff5d5d; --fp: #d05ce3; --tn: #8f99a5; --un: #e0a800;
-    --z-map-ui: 800; --z-swipe: 810;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --bg: #ffffff; --surface: #f5f6f7; --line: #e2e5e9; --line-2: #c9ced6;
+    --ink: #14181d; --ink-2: #56606b; --ink-3: #7b8591;
+    --brand: #d2542a;
+    --water: #1e90ff; --crop: #a4d400; --perm: #2654c4; --unc: #f2c200; --road: #e5262b;
+    --tp: #1f9d55; --fn: #e5262b; --fp: #b833c9; --tn: #8a94a6; --un: #d9a400;
+    --z-map-ui: 800; --z-swipe: 810; --z-pop: 1100;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--ink); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: grid; grid-template: "top top top" 56px "left map right" minmax(0, 1fr) / 320px minmax(0, 1fr) 390px; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: grid; grid-template: "top top" 60px "side map" minmax(0, 1fr) / 400px minmax(0, 1fr); }
   button { font: inherit; color: inherit; cursor: pointer; }
-  button:focus-visible, input:focus-visible, tr:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  button:focus-visible, input:focus-visible, tr:focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
   .num { font-variant-numeric: tabular-nums; }
-  .mono { font-family: var(--mono); font-size: 12px; }
 
-  /* ---------- top bar ---------- */
-  #top { grid-area: top; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+  /* ---------- header ---------- */
+  #top { grid-area: top; display: flex; align-items: center; gap: 28px; padding: 0 20px; border-bottom: 1px solid var(--line); min-width: 0; }
   .brand { display: flex; align-items: center; gap: 10px; flex: none; }
-  .brand svg { width: 26px; height: 26px; }
-  .brand b { font-size: 16px; letter-spacing: -0.01em; }
-  .brand span { color: var(--ink-2); font-size: 12px; display: block; line-height: 1.2; }
-  #timeline { flex: 1; min-width: 260px; height: 56px; position: relative; }
-  #timeline .axis { position: absolute; left: 0; right: 0; top: 28px; height: 1px; background: var(--line-2); }
-  .ev { position: absolute; top: 0; height: 56px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
-  .ev i { position: absolute; left: 50%; top: 24px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--ink-2); border: 2px solid var(--panel); }
-  .ev .a, .ev .b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; line-height: 1.15; }
-  .ev .a { top: 3px; color: var(--ink); font-weight: 600; } .ev .b { top: 37px; color: var(--ink-2); }
-  .ev.breach i { background: var(--brand); width: 11px; height: 11px; margin-left: -5.5px; top: 23px; }
-  .ev.breach .a, .ev.breach .b { color: var(--brand); } .ev.breach .b { font-weight: 600; }
-  .ev.sar i { background: var(--water); }
-  .meta { flex: none; text-align: right; color: var(--ink-2); font-size: 12px; line-height: 1.3; }
-  .meta b { color: var(--ink); font-weight: 600; }
+  .brand svg { width: 28px; height: 28px; }
+  .brand b { font-size: 18px; letter-spacing: -0.01em; }
+  .brand span { color: var(--ink-2); font-size: 13px; margin-left: 8px; }
+  .when { display: flex; align-items: center; gap: 10px; flex: 1; justify-content: center; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  .when b { color: var(--ink); font-weight: 600; }
+  .when .breach b { color: var(--brand); }
+  .when i { flex: 0 1 46px; height: 1px; background: var(--line-2); }
+  .team { flex: none; color: var(--ink-2); font-size: 13px; }
 
-  /* ---------- side panels ---------- */
-  #left, #right { background: var(--panel); min-height: 0; overflow-y: auto; }
-  #left { grid-area: left; border-right: 1px solid var(--line); }
-  #right { grid-area: right; border-left: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
-  section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  h2 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; }
-  h2 small { font-weight: 400; color: var(--ink-3); margin-left: 4px; }
-  .kpi { padding: 7px 0; border-top: 1px solid var(--line); }
-  .kpi:first-of-type { border-top: 0; padding-top: 0; }
-  .kpi .l { display: flex; align-items: baseline; gap: 6px; color: var(--ink-2); font-size: 12px; }
-  .kpi .v { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
-  .kpi .v span { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
-  .kpi .share { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-2); margin-top: 3px; }
-  .track { flex: 1; height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
-  .track b { display: block; height: 100%; border-radius: 2px; }
-  .flag { font-size: 10.5px; font-weight: 600; color: var(--brand); background: var(--brand-dim); border-radius: 3px; padding: 0 5px; }
-  .note { color: var(--ink-2); font-size: 11.5px; line-height: 1.45; margin: 8px 0 0; }
-  .seg { display: flex; flex-wrap: wrap; gap: 4px; }
-  .seg button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 9px; font-size: 12px; color: var(--ink-2); }
-  .seg button:hover { border-color: var(--line-2); color: var(--ink); }
-  .seg button.on { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
-  label.lay { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
-  label.lay input { accent-color: var(--brand); margin: 0; }
-  .sw { width: 18px; height: 11px; border-radius: 2px; flex: none; }
-  .sw.line { height: 3px; } .sw.dot { width: 11px; height: 11px; border-radius: 50%; }
-  .sw.aoi { background: none !important; border: 1.5px dashed var(--ink); }
-  .slider { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; margin-top: 6px; }
-  .slider input { flex: 1; accent-color: var(--water); }
-
-  .tabs { display: flex; border-bottom: 1px solid var(--line); flex: none; }
-  .tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 4px 8px; color: var(--ink-2); font-size: 12.5px; }
+  /* ---------- sidebar ---------- */
+  #side { grid-area: side; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; padding: 0 12px; border-bottom: 1px solid var(--line); flex: none; }
+  .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 12px 10px 10px; color: var(--ink-2); font-size: 14px; }
   .tabs button:hover { color: var(--ink); }
-  .tabs button.on { color: var(--ink); border-bottom-color: var(--brand); font-weight: 600; }
-  .pane { display: none; overflow-y: auto; flex: 1; min-height: 0; } .pane.on { display: block; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--ink-3); font-weight: 500; font-size: 11.5px; position: sticky; top: 0; background: var(--panel); }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+  .pane { display: none; overflow-y: auto; flex: 1; min-height: 0; padding: 18px 20px 28px; } .pane.on { display: block; }
+  h2 { font-size: 15px; font-weight: 650; margin: 26px 0 4px; } h2:first-child { margin-top: 0; }
+  p { margin: 0 0 10px; } .muted { color: var(--ink-2); font-size: 13px; }
+  .fig { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .fig:first-of-type { padding-top: 4px; }
+  .fig .l { font-size: 14px; } .fig .l small { display: block; color: var(--ink-2); font-size: 12.5px; }
+  .fig .v { font-size: 26px; font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; line-height: 1.1; }
+  .fig .v span { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .est { font-size: 11.5px; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 1px; }
+  .callout { background: var(--surface); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin: 16px 0 0; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 7px 10px; align-items: center; font-size: 13px; margin-top: 8px; }
+  .bars .track { height: 8px; background: var(--surface); border-radius: 2px; overflow: hidden; } .bars .track b { display: block; height: 100%; }
+  .bars small { color: var(--ink-3); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 500; font-size: 12.5px; }
   td.n, th.n { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  tr.row { cursor: pointer; } tr.row:hover td { background: var(--panel-2); }
-  .rk { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: #14100c; font-weight: 700; font-size: 11px; }
-  .conf { font-size: 11px; white-space: nowrap; } .conf.high { color: var(--tp); } .conf.medium { color: var(--un); } .conf.uncertain { color: var(--ink-2); }
-  .why { color: var(--ink); } .sub { color: var(--ink-3); font-size: 11.5px; }
-  .dotc { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-  .matrix { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px; align-items: stretch; font-size: 12px; }
-  .matrix .h { color: var(--ink-3); font-size: 11.5px; padding: 2px 6px; align-self: end; }
-  .matrix .rh { color: var(--ink-2); padding: 0 8px 0 0; align-self: center; }
-  .cell { border-radius: 5px; padding: 7px 9px; background: var(--panel-2); border: 1px solid var(--line); }
-  .cell b { font-size: 20px; font-weight: 650; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .cell span { font-size: 11px; color: var(--ink-2); }
-  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 8px; align-items: center; font-size: 12px; }
-  .bars .track { height: 8px; border-radius: 2px; }
-  .bars .k { color: var(--ink); white-space: nowrap; } .bars .k small { color: var(--ink-3); }
-  ol.m { margin: 0; padding-left: 18px; } ol.m li { margin-bottom: 6px; }
-  code { font-family: var(--mono); font-size: 11.5px; background: var(--panel-2); border-radius: 3px; padding: 0 4px; }
+  tr.row { cursor: pointer; } tr.row:hover td { background: var(--surface); }
+  .place { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .place:hover .t { text-decoration: underline; }
+  .rk { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 12.5px; display: grid; place-items: center; }
+  .place .t { font-weight: 600; } .place .d { color: var(--ink-2); font-size: 13px; }
+  .dotc { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+  .matrix { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; font-size: 13px; margin: 10px 0; }
+  .matrix .h { color: var(--ink-2); font-size: 12.5px; align-self: end; } .matrix .rh { color: var(--ink-2); align-self: center; padding-right: 6px; }
+  .cell { border-radius: 8px; padding: 9px 11px; background: var(--surface); }
+  .cell b { font-size: 24px; font-weight: 650; display: block; line-height: 1.1; } .cell span { font-size: 12.5px; color: var(--ink-2); }
+  ol.s { margin: 6px 0 0; padding-left: 20px; } ol.s li { margin-bottom: 8px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--surface); border-radius: 3px; padding: 1px 4px; }
 
   /* ---------- map ---------- */
   #mapwrap { grid-area: map; position: relative; min-height: 0; }
-  #map { position: absolute; inset: 0; background: #0a0b0c; }
-  #map:focus { outline: none; }
-  .mapui { position: absolute; z-index: var(--z-map-ui); background: rgba(21,24,27,.94); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); }
-  #showing { top: 10px; left: 10px; padding: 5px 10px; font-size: 12px; }
-  #showing b { font-weight: 600; }
-  #legend { left: 10px; bottom: 26px; padding: 8px 10px; font-size: 11.5px; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; max-width: 250px; }
+  #map { position: absolute; inset: 0; background: #1b1d21; } #map:focus { outline: none; }
+  .mapui { position: absolute; z-index: var(--z-map-ui); background: var(--bg); border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+  #views { top: 12px; left: 50%; transform: translateX(-50%); display: flex; padding: 4px; gap: 2px; white-space: nowrap; }
+  #views button { background: none; border: 0; border-radius: 6px; padding: 7px 14px; font-size: 14px; color: var(--ink-2); }
+  #views button:hover { color: var(--ink); background: var(--surface); }
+  #views button.on { background: var(--ink); color: #fff; font-weight: 600; }
+  #layersBtn { top: 12px; right: 12px; border: 0; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+  #layersBox { top: 58px; right: 12px; z-index: var(--z-pop); padding: 12px 16px 14px; width: 260px; font-size: 13.5px; }
+  #layersBox[hidden] { display: none; }
+  #layersBox h3 { font-size: 12.5px; color: var(--ink-2); font-weight: 600; margin: 12px 0 4px; } #layersBox h3:first-child { margin-top: 0; }
+  #layersBox label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  #legend { left: 12px; bottom: 28px; padding: 10px 12px; font-size: 13px; display: grid; grid-template-columns: auto 1fr; gap: 5px 9px; align-items: center; max-width: 270px; }
   #legend:empty { display: none; }
-  #legend .sw.grad { background: linear-gradient(90deg, #000, #fff); }
-  #cursor { right: 10px; top: 10px; padding: 5px 10px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
-  #swipe { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; z-index: var(--z-swipe); cursor: ew-resize; display: none; touch-action: none; }
-  #swipe::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #111; font-size: 10px; padding: 7px 7px; border-radius: 14px; white-space: nowrap; }
-  .side { position: absolute; top: 44px; z-index: var(--z-map-ui); background: rgba(21,24,27,.94); border: 1px solid var(--line); padding: 4px 9px; border-radius: 5px; font-size: 11.5px; font-weight: 600; display: none; pointer-events: none; }
-  .pin { background: var(--brand); color: #14100c; border: 2px solid #fff; border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; font-weight: 700; font-size: 11.5px; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .sw { width: 20px; height: 12px; border-radius: 2px; flex: none; }
+  .sw.line { height: 4px; } .sw.dot { width: 12px; height: 12px; border-radius: 50%; }
+  .sw.aoi { background: none !important; border: 2px dashed var(--ink); } .sw.grad { background: linear-gradient(90deg, #000, #fff); }
+  #hint { left: 50%; transform: translateX(-50%); bottom: 28px; padding: 7px 12px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+  #swipe { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; z-index: var(--z-swipe); cursor: ew-resize; display: none; touch-action: none; box-shadow: 0 0 5px rgba(0,0,0,.6); }
+  #swipe::after { content: "◀ ▶"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #111; font-size: 11px; padding: 8px 8px; border-radius: 16px; white-space: nowrap; box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+  .side { position: absolute; top: 64px; z-index: var(--z-map-ui); background: rgba(20,24,29,.85); color: #fff; padding: 5px 11px; border-radius: 6px; font-size: 13px; font-weight: 600; display: none; pointer-events: none; }
+  .pin { background: var(--brand); color: #fff; border: 2px solid #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; box-shadow: 0 1px 4px rgba(0,0,0,.55); }
   .leaflet-container { font-family: inherit; }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
-  .leaflet-popup-content-wrapper { border-radius: 6px; }
-  .leaflet-popup-content { margin: 10px 12px; font-size: 12px; line-height: 1.45; min-width: 230px; }
-  .leaflet-container a.leaflet-popup-close-button { color: var(--ink-2); }
-  .leaflet-bar a { background: var(--panel); color: var(--ink); border-bottom-color: var(--line); }
-  .leaflet-bar a:hover { background: var(--panel-2); color: var(--ink); }
-  .leaflet-control-scale-line { background: rgba(21,24,27,.85); color: var(--ink); border-color: var(--ink-2); }
-  .leaflet-control-attribution { background: rgba(21,24,27,.8) !important; color: var(--ink-3); } .leaflet-control-attribution a { color: var(--ink-2); }
-  .px table { margin: 6px 0; } .px th, .px td { padding: 2px 8px 2px 0; border: 0; position: static; background: none; }
-  .px .ok { color: var(--tp); } .px .no { color: var(--fn); }
-  .verdict { font-weight: 700; padding: 3px 7px; border-radius: 4px; display: inline-block; margin-top: 2px; }
+  .leaflet-popup-content { margin: 14px 16px; font-size: 13.5px; line-height: 1.5; color: var(--ink); min-width: 240px; }
+  .px table { margin: 8px 0; } .px th, .px td { padding: 3px 10px 3px 0; border: 0; }
+  .verdict { display: inline-block; font-weight: 700; padding: 4px 9px; border-radius: 5px; margin-bottom: 4px; }
 
-  @media (max-width: 1180px) {
-    body { grid-template: "top top" 56px "left map" minmax(0, 1.25fr) "left right" minmax(0, 1fr) / 290px minmax(0, 1fr); }
-    #right { border-left: 0; border-top: 1px solid var(--line); }
-    .meta { display: none; }
+  @media (max-width: 1000px) {
+    .team, .brand span, #hint { display: none; } body { grid-template-columns: 340px minmax(0, 1fr); }
+    #top { gap: 16px; } .when { justify-content: flex-end; gap: 8px; font-size: 12.5px; overflow: hidden; } .when i { flex-basis: 14px; }
+    #views { left: 12px; transform: none; } #views button { padding: 7px 10px; }
   }
-  @media (max-width: 720px) {
-    html, body { height: auto; }
-    body { display: block; }
-    #top { height: 56px; } #timeline { min-width: 0; } .ev:not(.breach) .b { display: none; }
-    #mapwrap { height: 60vh; } #left, #right { overflow: visible; } .pane { overflow: visible; }
-    #cursor { display: none; }
+  @media (max-width: 760px) {
+    html, body { height: auto; } body { display: block; }
+    #top { height: 60px; gap: 12px; } .when span:not(.breach), .when i, .brand span { display: none; }
+    #mapwrap { height: 62vh; } #side { border-right: 0; } .pane { overflow: visible; }
+    #views button { padding: 7px 9px; font-size: 13px; } #hint { display: none; }
   }
 </style>
 </head>
@@ -143,56 +115,40 @@
 <header id="top">
   <div class="brand">
     <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M4.2 19.5c3.2-2.6 6.4-2.6 9.6 0s6.4 2.6 9.6 0 4.6-2.2 6.4-1.4A13 13 0 0 1 4.2 19.5z" fill="var(--brand)"/></svg>
-    <div><b id="brandName"></b><span>Flood impact analysis</span></div>
+    <div><b id="brandName"></b><span>Sardoba dam breach · flood impact</span></div>
   </div>
-  <div id="timeline" aria-label="Event and acquisition timeline"><div class="axis"></div></div>
-  <div class="meta"><b>Sardoba Dam breach</b> · Syrdarya Region, Uzbekistan<br><span id="teamLine"></span></div>
+  <div class="when" aria-label="Timeline">
+    <span><b>23 Apr 2020</b> radar image before</span><i></i>
+    <span class="breach"><b>1 May 2020</b> dam breach</span><i></i>
+    <span><b>5 May 2020</b> radar image after, day 4</span>
+  </div>
+  <div class="team" id="teamLine"></div>
 </header>
 
-<aside id="left">
-  <section>
-    <h2>Impact inside pilot boundary <small id="aoiHa"></small></h2>
-    <div id="kpis"></div>
-    <p class="note">Assets inside the footprint are <b>potentially exposed</b>. SAR cannot confirm damage, road closure or presence of people. Extent is as of 5 May 2020 (T+4 d), not the flood peak.</p>
-  </section>
-  <section>
-    <h2>Radar evidence <small>Sentinel-1A VV, γ⁰ dB, orbit 151</small></h2>
-    <div class="seg" id="sarSeg"></div>
-  </section>
-  <section>
-    <h2>Layers</h2>
-    <div id="layerList"></div>
-    <div class="slider"><span>Flood opacity</span><input type="range" id="floodOp" min="0" max="100" value="75" aria-label="Flood layer opacity"></div>
-  </section>
-  <section>
-    <h2>Basemap</h2>
-    <div class="seg" id="baseSeg"></div>
-    <p class="note">Click anywhere on the map to inspect a pixel: backscatter before and after, change, and which detection rules it passes.</p>
-  </section>
+<aside id="side">
+  <div class="tabs" role="tablist">
+    <button data-tab="ov" class="on">Overview</button>
+    <button data-tab="prio">Priorities</button>
+    <button data-tab="val">Accuracy</button>
+    <button data-tab="mth">Method</button>
+  </div>
+  <div class="pane on" id="ov"></div>
+  <div class="pane" id="prio"></div>
+  <div class="pane" id="val"></div>
+  <div class="pane" id="mth"></div>
 </aside>
 
 <main id="mapwrap">
   <div id="map"></div>
-  <div class="mapui" id="showing"></div>
-  <div class="mapui" id="cursor">—</div>
+  <div class="mapui" id="views" role="group" aria-label="Map view"></div>
+  <button class="mapui" id="layersBtn" aria-expanded="false" aria-controls="layersBox">Layers</button>
+  <div class="mapui" id="layersBox" hidden></div>
   <div class="mapui" id="legend"></div>
+  <div class="mapui" id="hint">Click the map to check any point</div>
   <div id="swipe"></div>
-  <div class="side" id="sideL" style="left:10px">PRE · 23 Apr 2020</div>
-  <div class="side" id="sideR" style="right:10px">POST · 5 May 2020</div>
+  <div class="side" id="sideL" style="left:12px">Before · 23 Apr 2020</div>
+  <div class="side" id="sideR" style="right:12px">After · 5 May 2020</div>
 </main>
-
-<aside id="right">
-  <div class="tabs" role="tablist">
-    <button data-tab="prio" class="on">Priority</button>
-    <button data-tab="val">Validation</button>
-    <button data-tab="brk">Breakdown</button>
-    <button data-tab="mth">Method</button>
-  </div>
-  <div class="pane on" id="prio"></div>
-  <div class="pane" id="val"></div>
-  <div class="pane" id="brk"></div>
-  <div class="pane" id="mth"></div>
-</aside>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
@@ -205,72 +161,49 @@ const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 
 $('brandName').textContent = BRAND.name;
-$('teamLine').textContent = `${BRAND.team} · Uzspace Hackathon 2026 · Challenge 1`;
-document.title = `${BRAND.name} · Sardoba flood impact analysis`;
-
-// ---------------------------------------------------------------- timeline
-// day 0 = 19 Apr 2020; breach = day 12
-[{ d: 0, a: '19 Apr', b: 'S2 ref. (and 4 May)', c: '' }, { d: 4, a: '23 Apr', b: 'S1A pre-event · T−8 d', c: 'sar' },
- { d: 12, a: '1 May', b: 'dam breach · T0', c: 'breach' }, { d: 15, a: '', b: '', c: '', t: 'Sentinel-2 reference image, 4 May 2020 (T+3 d)' }, { d: 16, a: '5 May', b: 'S1A post · T+4 d', c: 'sar' }]
-  .forEach(e => { const n = document.createElement('div'); n.className = 'ev ' + e.c; n.style.left = (7 + e.d / 16 * 84) + '%';
-    n.innerHTML = `<span class="a">${e.a}</span><i></i><span class="b">${e.b}</span>`; if (e.t) n.title = e.t; $('timeline').append(n); });
-
-// ---------------------------------------------------------------- KPIs
-$('aoiHa').textContent = `${fmt(D.run.aoi_ha)} ha`;
-const KPI = [
-  ['Likely newly flooded area', S.likely_newly_flooded_area, 'ha', 1, D.run.aoi_ha, 'of pilot area', '--water', false],
-  ['Potentially exposed cropland', S.potentially_exposed_cropland, 'ha', 1, TOT.cropland_ha, 'of cropland (WorldCover 2020)', '--crop', false],
-  ['Potentially exposed drivable roads', S.potentially_exposed_drivable_roads, 'km', 2, TOT.roads_drivable_km, 'of drivable network', '--road', true],
-  ['Potentially exposed roads, all classes', S.potentially_exposed_all_roads, 'km', 2, TOT.roads_all_km, 'of mapped network', '--road', true],
-];
-$('kpis').innerHTML = KPI.map(([l, v, u, d, tot, of, col, ind]) => { const pct = 100 * v / tot;
-  return `<div class="kpi"><div class="l">${l}${ind ? '<span class="flag">indicative</span>' : ''}</div><div class="v num">${fmt(v, d)}<span>${u}</span></div>
-    <div class="share"><div class="track"><b style="width:${Math.min(100, pct * 3)}%;background:var(${col})"></b></div><span class="num">${pct.toFixed(1)}% ${of}</span></div></div>`; }).join('');
+$('teamLine').textContent = `${BRAND.team} · Uzspace Hackathon 2026`;
+document.title = `${BRAND.name} · Sardoba flood impact`;
 
 // ---------------------------------------------------------------- map
-const map = L.map('map', { preferCanvas: true, zoomControl: false }).fitBounds(D.bounds, { padding: [8, 8] });
+const map = L.map('map', { preferCanvas: true, zoomControl: false }).fitBounds(D.bounds, { padding: [10, 10] });
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 ['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
 const bases = {
   Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, attribution: 'Esri World Imagery' }),
-  Dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap, &copy; CARTO' }),
   Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
-  None: L.layerGroup(),
 };
 const img = (file, opacity, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
-const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar'), change: img('sar_change.webp', 1, 'sar') };
-const CAT = { correctly_detected_flooding: ['Correctly detected flooding', '--tp'], false_positives: ['False positive', '--fp'], missed_flooding: ['Missed flooding', '--fn'], correctly_non_flooded: ['Correctly non-flooded', '--tn'], uncertain_cases: ['Uncertain case', '--un'] };
+const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar') };
+const CAT = { correctly_detected_flooding: ['Water, found', '--tp'], false_positives: ['Dry, marked as water', '--fp'], missed_flooding: ['Water, missed', '--fn'], correctly_non_flooded: ['Dry, marked dry', '--tn'], uncertain_cases: ['Reference unsure', '--un'] };
 const prioM = {}, valM = {};
 const LAY = {
-  flood: { name: 'Likely new flooding', sw: '--water', on: true, layer: img('flood.png', 0.75) },
-  crop: { name: 'Potentially exposed cropland', sw: '--crop', on: false, layer: img('cropland_exposed.png', 0.9) },
-  perm: { name: 'Permanent water (excluded)', sw: '--perm', on: true, layer: img('permanent_water.png', 0.9) },
-  unc: { name: 'Uncertain: single polarisation', sw: '--unc', on: false, layer: img('uncertain.png', 0.9) },
-  roadsExp: { name: 'Potentially exposed roads', sw: '--road', cls: 'line', on: true, layer: L.geoJSON(D.exposed_roads, { pane: 'vec', bubblingMouseEvents: false, style: f => ({ color: css('--road'), weight: f.properties.is_drivable ? 3.5 : 1.8, opacity: 1, dashArray: f.properties.is_drivable ? null : '3 5' }),
-      onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)}</b> ${esc(f.properties.ref || f.properties.name || '')}<br><span class="num">${f.properties.exposed_km.toFixed(2)} km</span> inside flood footprint<br><span class="sub">${f.properties.is_drivable ? 'drivable class' : 'not counted as drivable'} · indicative (current OSM geometry)</span>`) }) },
-  roadsAll: { name: 'Major road network', sw: '--ink-2', cls: 'line', on: false, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#d7dde3', weight: 1.3, opacity: .8 } }) },
-  aoi: { name: 'Pilot boundary', sw: '', cls: 'aoi', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.8, fill: false, dashArray: '6 5' } }) },
-  prio: { name: 'Priority inspection locations', sw: '--brand', cls: 'dot', on: true, layer: L.layerGroup(D.priority.map(p => (prioM[p.location_id] = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin">${p.priority_rank}</div>`, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-      .bindPopup(`<b>${esc(p.location_id)} · rank ${p.priority_rank} · ${esc(p.asset_type)}</b><br>${esc(p.priority_reason)}<br><span class="sub">confidence: ${esc(p.confidence)}<br>${esc(p.notes)}<br>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>`)))) },
-  val: { name: 'Validation points (36)', sw: '--tp', cls: 'dot', on: false, layer: L.layerGroup(D.validation.map(v => (valM[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 7, color: '#fff', weight: 1.5, fillColor: css(CAT[v.category][1]), fillOpacity: 1 })
-      .bindPopup(`<b>${esc(v.point_id)}</b> · ${CAT[v.category][0]}<br>reference <b>${esc(v.suggested_label)}</b> · map <b>${esc(v.model_output)}</b><br><span class="sub num">ΔVV ${v.d_vv_db} dB · ΔVH ${v.d_vh_db} dB<br>S2 MNDWI ${v.s2_pre_mndwi} → ${v.s2_post_mndwi}</span>`)))) },
-  dev: { name: 'Development points (10)', sw: '', cls: 'dot', on: false, layer: L.layerGroup(D.dev.map(v => L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 6, color: '#fff', weight: 1.5, fillColor: '#9b8cff', fillOpacity: 1 }).bindPopup(`<b>${esc(v.point_id)}</b><br>label: ${esc(v.label)} <span class="sub">(used for threshold selection)</span>`))) },
+  flood: { name: 'New water', sw: '--water', on: true, layer: img('flood.png', 0.75) },
+  crop: { name: 'Cropland in the water', sw: '--crop', on: false, layer: img('cropland_exposed.png', 0.9) },
+  roadsExp: { name: 'Roads in the water', sw: '--road', cls: 'line', on: true, layer: L.geoJSON(D.exposed_roads, { pane: 'vec', bubblingMouseEvents: false, style: f => ({ color: css('--road'), weight: f.properties.is_drivable ? 4 : 2, opacity: 1, dashArray: f.properties.is_drivable ? null : '3 5' }),
+      onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)} road</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside the water<br><span class="muted">${f.properties.is_drivable ? 'Drivable' : 'Not a drivable class'} · estimate, road map is current, not 2020</span>`) }) },
+  prio: { name: 'Places to check first', sw: '--brand', cls: 'dot', on: true, layer: L.layerGroup(D.priority.map(p => (prioM[p.location_id] = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin">${p.priority_rank}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+      .bindPopup(`<b>#${p.priority_rank} · ${esc(p.asset_type.replace('_', ' '))}</b><br>${esc(p.priority_reason)}<br><span class="muted">Confidence: ${esc(p.confidence)} · ${esc(p.location_id)} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>`)))) },
+  perm: { name: 'Water that was already there', sw: '--perm', on: true, layer: img('permanent_water.png', 0.9) },
+  aoi: { name: 'Study area', sw: '', cls: 'aoi', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2.2, fill: false, dashArray: '7 6' } }) },
+  val: { name: '36 check points', sw: '--tp', cls: 'dot', on: false, more: true, layer: L.layerGroup(D.validation.map(v => (valM[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 8, color: '#fff', weight: 2, fillColor: css(CAT[v.category][1]), fillOpacity: 1 })
+      .bindPopup(`<b>${esc(v.point_id)}</b> · ${CAT[v.category][0]}<br>Reference: <b>${esc(v.suggested_label.replace('_', '-'))}</b> · Our map: <b>${esc(v.model_output.replace('_', '-'))}</b><br><span class="muted">Signal change VV ${v.d_vv_db} dB · VH ${v.d_vh_db} dB</span>`)))) },
+  unc: { name: 'Unsure zones (not counted)', sw: '--unc', on: false, more: true, layer: img('uncertain.png', 0.9) },
+  roadsAll: { name: 'Main road network', sw: '--ink-2', cls: 'line', on: false, more: true, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
 };
-LAY.dev.swHex = '#9b8cff';
-const SAR = { none: 'Off', pre: 'Pre · 23 Apr', post: 'Post · 5 May', swipe: 'Swipe', change: 'Change RGB' };
-const SHOW = { none: 'Result layers', pre: '<b>Sentinel-1A VV</b> · 2020-04-23 01:30 UTC · pre-event', post: '<b>Sentinel-1A VV</b> · 2020-05-05 01:30 UTC · post-event (T+4 d)', swipe: '<b>Swipe</b> · pre 23 Apr | post 5 May', change: '<b>Change composite</b> · R = pre, G/B = post' };
-const state = { sar: 'none', base: 'Satellite' };
-const sw = (k) => `<span class="sw ${LAY[k].cls || ''}" style="background:${LAY[k].swHex || `var(${LAY[k].sw || '--ink'})`}"></span>`;
+const VIEWS = { flood: 'Flood map', pre: 'Before', post: 'After', swipe: 'Compare' };
+const state = { view: 'flood', base: 'Satellite' };
+const sw = (k) => `<span class="sw ${LAY[k].cls || ''}" style="background:var(${LAY[k].sw || '--ink'})"></span>`;
 
-// swipe between pre and post
+// drag handle that splits the before and after images
 const swipe = $('swipe'); let frac = 0.5;
 function clipSwipe() {
-  if (state.sar !== 'swipe') return;
+  if (state.view !== 'swipe') return;
   const m = $('mapwrap').getBoundingClientRect(), x = m.left + m.width * frac;
-  swipe.style.left = (m.width * frac - 1.5) + 'px';
+  swipe.style.left = (m.width * frac - 2) + 'px';
   for (const [key, left] of [['pre', true], ['post', false]]) {
     const im = sar[key].getElement(); if (!im) continue;
     const r = im.getBoundingClientRect(), f = Math.min(100, Math.max(0, (x - r.left) / r.width * 100));
@@ -286,31 +219,32 @@ swipe.addEventListener('pointerdown', (e) => {
 map.on('move zoom zoomend moveend resize', clipSwipe);
 
 function apply() {
+  const radar = state.view !== 'flood';
   Object.values(sar).forEach(l => map.removeLayer(l));
-  (state.sar === 'swipe' ? ['pre', 'post'] : sar[state.sar] ? [state.sar] : []).forEach(k => { sar[k].addTo(map); sar[k].getElement().style.clipPath = ''; });
-  const s = state.sar === 'swipe';
-  swipe.style.display = $('sideL').style.display = $('sideR').style.display = s ? 'block' : 'none';
-  if (s) requestAnimationFrame(clipSwipe);
-  Object.entries(bases).forEach(([k, l]) => k === state.base ? l.addTo(map) : map.removeLayer(l));
-  Object.values(LAY).forEach(o => o.on ? o.layer.addTo(map) : map.removeLayer(o.layer));
-  $('showing').innerHTML = SHOW[state.sar];
-  $('sarSeg').innerHTML = Object.entries(SAR).map(([k, v]) => `<button data-sar="${k}" class="${k === state.sar ? 'on' : ''}">${v}</button>`).join('');
-  $('baseSeg').innerHTML = Object.keys(bases).map(k => `<button data-base="${k}" class="${k === state.base ? 'on' : ''}">${k}</button>`).join('');
-  $('layerList').innerHTML = Object.entries(LAY).map(([k, o]) => `<label class="lay"><input type="checkbox" data-layer="${k}" ${o.on ? 'checked' : ''}>${sw(k)}<span>${o.name}</span></label>`).join('');
+  (state.view === 'swipe' ? ['pre', 'post'] : sar[state.view] ? [state.view] : []).forEach(k => { sar[k].addTo(map); sar[k].getElement().style.clipPath = ''; });
+  swipe.style.display = $('sideL').style.display = $('sideR').style.display = state.view === 'swipe' ? 'block' : 'none';
+  if (state.view === 'swipe') requestAnimationFrame(clipSwipe);
+  Object.entries(bases).forEach(([k, l]) => (!radar && k === state.base) ? l.addTo(map) : map.removeLayer(l));
+  // radar views show the raw picture; result layers come back on the flood map
+  Object.entries(LAY).forEach(([k, o]) => (o.on && (!radar || k === 'aoi')) ? o.layer.addTo(map) : map.removeLayer(o.layer));
+  $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-view="${k}" class="${k === state.view ? 'on' : ''}">${v}</button>`).join('');
+  const chk = (k) => `<label><input type="checkbox" data-layer="${k}" ${LAY[k].on ? 'checked' : ''}>${sw(k)}<span>${LAY[k].name}</span></label>`;
+  $('layersBox').innerHTML = `<h3>On the flood map</h3>${Object.keys(LAY).filter(k => !LAY[k].more).map(chk).join('')}
+    <h3>More</h3>${Object.keys(LAY).filter(k => LAY[k].more).map(chk).join('')}
+    <h3>Background</h3>${Object.keys(bases).map(k => `<label><input type="radio" name="base" data-base="${k}" ${k === state.base ? 'checked' : ''}><span>${k === 'Satellite' ? 'Satellite photo' : 'Street map'}</span></label>`).join('')}`;
   let lg = '';
-  if (state.sar === 'change') lg += `<span class="sw" style="background:#d83a3a"></span><span>Backscatter decreased (possible new water)</span><span class="sw" style="background:#4fd0d0"></span><span>Backscatter increased</span>`;
-  else if (state.sar !== 'none') lg += `<span class="sw grad"></span><span>VV −25 … −3 dB (dark = smooth / water)</span>`;
-  Object.entries(LAY).forEach(([k, o]) => { if (o.on && k !== 'val') lg += `${sw(k)}<span>${o.name}</span>`; });
-  if (LAY.val.on) Object.values(CAT).forEach(([n, c]) => lg += `<span class="sw dot" style="background:var(${c})"></span><span>${n}</span>`);
+  if (radar) lg = `<span class="sw grad"></span><span>Radar: dark = smooth water, bright = rough land</span>${sw('aoi')}<span>${LAY.aoi.name}</span>`;
+  else { Object.entries(LAY).forEach(([k, o]) => { if (o.on && k !== 'val') lg += `${sw(k)}<span>${o.name}</span>`; });
+    if (LAY.val.on) Object.values(CAT).forEach(([n, c]) => lg += `<span class="sw dot" style="background:var(${c})"></span><span>${n}</span>`); }
   $('legend').innerHTML = lg;
 }
-$('sarSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.sar = b.dataset.sar; if (state.sar !== 'none' && state.base === 'Satellite') state.base = 'None'; if (state.sar === 'none' && state.base === 'None') state.base = 'Satellite'; apply(); };
-$('baseSeg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.base = b.dataset.base; apply(); };
-$('layerList').onchange = (e) => { const k = e.target.dataset.layer; if (!k) return; LAY[k].on = e.target.checked; apply(); };
-$('floodOp').oninput = (e) => LAY.flood.layer.setOpacity(e.target.value / 100);
-const show = (k) => { if (!LAY[k].on) { LAY[k].on = true; apply(); } };
+$('views').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.view; map.closePopup(); apply(); };
+$('layersBtn').onclick = () => { const box = $('layersBox'); box.hidden = !box.hidden; $('layersBtn').setAttribute('aria-expanded', String(!box.hidden)); };
+$('layersBox').onchange = (e) => { const t = e.target; if (t.dataset.layer) LAY[t.dataset.layer].on = t.checked; if (t.dataset.base) state.base = t.dataset.base; if (state.view !== 'flood') state.view = 'flood'; apply(); };
+document.querySelectorAll('.mapui').forEach(n => { L.DomEvent.disableClickPropagation(n); L.DomEvent.disableScrollPropagation(n); });
+const show = (k) => { if (!LAY[k].on || state.view !== 'flood') { LAY[k].on = true; state.view = 'flood'; apply(); } };
 
-// ---------------------------------------------------------------- pixel inspector
+// ---------------------------------------------------------------- check any point
 const G = D.inspector, RE = 6378137;
 let inspData = null;
 const loadInspector = () => inspData ||= new Promise((ok, fail) => {
@@ -327,89 +261,94 @@ function sample(data, lat, lon) {
   return { preVV: db(data[a]), postVV: db(data[a + 1]), flags: data[a + 2], preVH: db(data[b]), postVH: db(data[b + 1]), lc: data[b + 2] };
 }
 function inspectHtml(s, lat, lon) {
-  const head = `<div class="mono">${lat.toFixed(5)}, ${lon.toFixed(5)}</div>`;
-  if (!s || !(s.flags & 16)) return `<div class="px">${head}<span class="sub">Outside the pilot boundary: no analysis here.</span></div>`;
-  const dVV = s.postVV - s.preVV, dVH = s.postVH - s.preVH, f = (v) => (v > 0 ? '+' : '') + v.toFixed(1), t = (ok) => `<span class="${ok ? 'ok' : 'no'}">${ok ? 'pass' : 'fail'}</span>`;
-  const r1 = dVV <= P.drop_db, r2 = dVH <= P.drop_db, r3 = s.postVV <= P.post_vv_max_db, r4 = s.postVH <= P.post_vh_max_db, perm = !!(s.flags & 2);
-  const verdict = s.flags & 1 ? ['LIKELY NEW FLOODING', '--water', '#04121f'] : perm ? ['PERMANENT WATER · excluded', '--perm', '#fff'] : s.flags & 8 ? ['UNCERTAIN · one polarisation only', '--unc', '#1a1500'] : ['NOT FLOODED', '--panel-2', 'var(--ink)'];
-  return `<div class="px">${head}
-    <table class="num"><tr><th></th><th class="n">VV dB</th><th class="n">VH dB</th></tr>
-      <tr><td>Pre · 23 Apr</td><td class="n">${f(s.preVV)}</td><td class="n">${f(s.preVH)}</td></tr>
-      <tr><td>Post · 5 May</td><td class="n">${f(s.postVV)}</td><td class="n">${f(s.postVH)}</td></tr>
-      <tr><td><b>Change</b></td><td class="n"><b>${f(dVV)}</b></td><td class="n"><b>${f(dVH)}</b></td></tr></table>
-    <table><tr><td>Drop ≤ ${P.drop_db} dB</td><td class="n">VV ${t(r1)} · VH ${t(r2)}</td></tr>
-      <tr><td>Dark after (≤ ${P.post_vv_max_db} / ${P.post_vh_max_db})</td><td class="n">VV ${t(r3)} · VH ${t(r4)}</td></tr>
-      <tr><td>Not permanent water</td><td class="n">${t(!perm)}</td></tr></table>
-    <span class="verdict" style="background:var(${verdict[1]});color:${verdict[2]}">${verdict[0]}</span>
-    <div class="sub" style="margin-top:5px">Land cover: ${esc(D.worldcover_classes[s.lc] || 'n/a')} · filtered values, ~20 m sample. Final class also depends on patch size (≥ ${P.min_patch_px / 100} ha) and the ${P.perm_water_buffer_px * 10} m shoreline guard.</div></div>`;
+  const where = `<span class="muted">${lat.toFixed(5)}, ${lon.toFixed(5)}</span>`;
+  if (!s || !(s.flags & 16)) return `<div class="px">Outside the study area.<br>${where}</div>`;
+  const dVV = s.postVV - s.preVV, dVH = s.postVH - s.preVH, f = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
+  const drop = dVV <= P.drop_db && dVH <= P.drop_db, dark = s.postVV <= P.post_vv_max_db && s.postVH <= P.post_vh_max_db;
+  let verdict, why;
+  if (s.flags & 1) { verdict = ['Likely new water', '--water', '#fff']; why = `The radar signal fell by more than ${Math.abs(P.drop_db)} dB in both channels and is as dark as water afterwards.`; }
+  else if (s.flags & 2) { verdict = ['Water that was already there', '--perm', '#fff']; why = 'River, canal or reservoir on the permanent water map. Not counted as flooding.'; }
+  else if (s.flags & 8) { verdict = ['Unsure, not counted', '--unc', '#231c00']; why = 'Only one of the two radar channels looks like water. It could be a wet irrigated field.'; }
+  else { verdict = ['Not flooded', '--surface', 'var(--ink)'];
+    why = !drop ? `The signal did not fall by ${Math.abs(P.drop_db)} dB in both channels.` : !dark ? 'The signal fell, but the surface is still too bright to be open water.' : `It passes the signal test but the patch is too small (under ${P.min_patch_px / 100} ha) or on a shoreline.`; }
+  return `<div class="px"><span class="verdict" style="background:var(${verdict[1]});color:${verdict[2]}">${verdict[0]}</span><br>${why}
+    <table class="num"><tr><th>Radar signal</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th></tr>
+      <tr><td>VV channel</td><td class="n">${f(s.preVV)}</td><td class="n">${f(s.postVV)}</td><td class="n"><b>${f(dVV)} dB</b></td></tr>
+      <tr><td>VH channel</td><td class="n">${f(s.preVH)}</td><td class="n">${f(s.postVH)}</td><td class="n"><b>${f(dVH)} dB</b></td></tr></table>
+    <span class="muted">Land type: ${esc(D.worldcover_classes[s.lc] || 'n/a')} · ${where}</span></div>`;
 }
 map.on('click', (e) => {
-  const { lat, lng } = e.latlng, pop = L.popup({ maxWidth: 300 }).setLatLng(e.latlng).setContent('<span class="sub">Reading pixel…</span>').openOn(map);
-  loadInspector().then(d => pop.setContent(inspectHtml(sample(d, lat, lng), lat, lng))).catch(() => pop.setContent('<span class="sub">Inspector data could not be loaded.</span>'));
+  if (!$('layersBox').hidden) { $('layersBox').hidden = true; $('layersBtn').setAttribute('aria-expanded', 'false'); return; }
+  const { lat, lng } = e.latlng, pop = L.popup({ maxWidth: 320 }).setLatLng(e.latlng).setContent('Reading…').openOn(map);
+  loadInspector().then(d => pop.setContent(inspectHtml(sample(d, lat, lng), lat, lng))).catch(() => pop.setContent('Could not load the data for this point.'));
 });
-map.on('mousemove', (e) => { $('cursor').textContent = `${e.latlng.lat.toFixed(5)}°N  ${e.latlng.lng.toFixed(5)}°E`; });
-map.on('mouseout', () => { $('cursor').textContent = '—'; });
 window.__inspect = (lat, lon) => loadInspector().then(d => sample(d, lat, lon));   // used for testing
 
-// ---------------------------------------------------------------- right panel
+// ---------------------------------------------------------------- sidebar
 document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
-  if (b.dataset.tab === 'val') show('val'); if (b.dataset.tab === 'prio') show('prio'); };
+  // the 36 check points are only shown while the Accuracy tab is open
+  LAY.val.on = b.dataset.tab === 'val'; if (b.dataset.tab === 'prio') LAY.prio.on = true;
+  if (b.dataset.tab === 'val' || b.dataset.tab === 'prio') state.view = 'flood'; apply(); };
 
-$('prio').innerHTML = `<section><h2>Inspect first <small>${D.priority.length} locations, ranked by asset type weight × relative size</small></h2>
-  <table><tr><th>#</th><th>Location and reason</th><th class="n">Conf.</th></tr>${D.priority.map(p => `<tr class="row" tabindex="0" data-prio="${esc(p.location_id)}"><td><span class="rk">${p.priority_rank}</span></td>
-    <td><div class="why">${esc(p.priority_reason)}</div><div class="sub">${esc(p.location_id)} · ${esc(p.asset_type.replace('_', ' '))} · ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}</div></td><td class="n"><span class="conf ${esc(p.confidence)}">${esc(p.confidence)}</span></td></tr>`).join('')}</table></section>`;
+const bars = (rows, max, col) => `<div class="bars">${rows.map(([k, sub, v, txt]) => `<span>${k}${sub ? ` <small>${sub}</small>` : ''}</span><div class="track"><b style="width:${Math.max(1, 100 * v / max)}%;background:${col(sub)}"></b></div><span class="num">${txt}</span>`).join('')}</div>`;
+const FIG = [
+  ['New water', `${pct(S.likely_newly_flooded_area, D.run.aoi_ha)} of the study area`, S.likely_newly_flooded_area, 'ha', 0, false],
+  ['Cropland in the water', `${pct(S.potentially_exposed_cropland, TOT.cropland_ha)} of all cropland here`, S.potentially_exposed_cropland, 'ha', 0, false],
+  ['Drivable roads in the water', `${pct(S.potentially_exposed_drivable_roads, TOT.roads_drivable_km)} of drivable roads`, S.potentially_exposed_drivable_roads, 'km', 1, true],
+  ['All mapped roads in the water', `${pct(S.potentially_exposed_all_roads, TOT.roads_all_km)}, includes field tracks and paths`, S.potentially_exposed_all_roads, 'km', 1, true],
+];
+const rdRows = D.roads_by_class.filter(r => r.exposed_km >= 0.05).map(r => [esc(r.highway.replace('_', ' ')), r.is_drivable ? '' : 'not drivable', r.exposed_km, `${r.exposed_km.toFixed(1)} km`]);
+const lcRows = D.landcover.filter(r => r.flooded_ha >= 5).map(r => [esc(r.name), '', r.flooded_ha, `${fmt(r.flooded_ha)} ha`]);
+$('ov').innerHTML = `<h2>What the flood reached</h2><p class="muted">Inside the study area, four days after the breach.</p>
+  ${FIG.map(([l, sub, v, u, d, est]) => `<div class="fig"><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small></div><div class="v num">${fmt(v, d)}<span>${u}</span></div></div>`).join('')}
+  <div class="callout">These are areas and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage, a closed road, or people in danger. Road figures are estimates because the road map is from today, not May 2020.</div>
+  <h2>Roads in the water, by road type</h2>${bars(rdRows, rdRows[0][2], (sub) => sub ? 'var(--line-2)' : 'var(--road)')}
+  <h2>New water, by land type</h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}`;
+
+const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
+$('prio').innerHTML = `<h2>Where to go first</h2><p class="muted">${D.priority.length} places ranked for field checks. Click one to see it on the map.</p>
+  ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div><div class="d">Confidence: ${esc(p.confidence)}</div></span></button>`).join('')}`;
 
 const n = (c) => D.validation.filter(v => v.category === c).length;
-const unc = D.validation.filter(v => v.category === 'uncertain_cases');
-$('val').innerHTML = `<section><h2>Sample check <small>36 validation points, Sentinel-2 reference 4 May 2020</small></h2>
-  <div class="matrix"><span></span><span class="h">Map: flooded</span><span class="h">Map: non-flooded</span>
-    <span class="rh">Ref. flooded</span><div class="cell" style="border-color:var(--tp)"><b>${n('correctly_detected_flooding')}</b><span>correctly detected</span></div><div class="cell" style="border-color:var(--fn)"><b>${n('missed_flooding')}</b><span>missed flooding</span></div>
-    <span class="rh">Ref. non-flooded</span><div class="cell" style="border-color:var(--fp)"><b>${n('false_positives')}</b><span>false positives</span></div><div class="cell" style="border-color:var(--tn)"><b>${n('correctly_non_flooded')}</b><span>correctly non-flooded</span></div>
-    <span class="rh">Ref. uncertain</span><div class="cell" style="border-color:var(--un)"><b>${unc.filter(v => v.model_output === 'flooded').length}</b><span>uncertain cases</span></div><div class="cell" style="border-color:var(--un)"><b>${unc.filter(v => v.model_output !== 'flooded').length}</b><span>uncertain cases</span></div></div>
-  <p class="note">Five mutually exclusive categories, total ${D.validation.length}. Counts describe this sample only and are not an area-wide accuracy estimate. Thresholds were selected on the 10 development points; nothing was tuned on these 36. Detection uses Sentinel-1 only, so the Sentinel-2 reference is independent. Reference 4 May vs. SAR 5 May: a one-day gap in which water may have moved.</p></section>
-  <section><h2>Per-point results</h2><table><tr><th>Point</th><th>Reference</th><th>Map</th><th class="n">ΔVV</th><th class="n">ΔVH</th></tr>
-  ${D.validation.map(v => `<tr class="row" tabindex="0" data-val="${esc(v.point_id)}"><td><span class="dotc" style="background:var(${CAT[v.category][1]})"></span>${esc(v.point_id)}</td><td>${esc(v.suggested_label)}</td><td>${esc(v.model_output)}</td><td class="n">${v.d_vv_db.toFixed(1)}</td><td class="n">${v.d_vh_db.toFixed(1)}</td></tr>`).join('')}</table></section>`;
+$('val').innerHTML = `<h2>How well does the map match reality?</h2>
+  <p class="muted">The organisers gave 36 points where a second satellite (Sentinel-2, optical) shows whether there was water. We compared them with our map.</p>
+  <div class="matrix"><span></span><span class="h">Our map: water</span><span class="h">Our map: dry</span>
+    <span class="rh">Really water</span><div class="cell"><b style="color:var(--tp)">${n('correctly_detected_flooding')}</b><span>found</span></div><div class="cell"><b style="color:var(--fn)">${n('missed_flooding')}</b><span>missed</span></div>
+    <span class="rh">Really dry</span><div class="cell"><b style="color:var(--fp)">${n('false_positives')}</b><span>false alarms</span></div><div class="cell"><b>${n('correctly_non_flooded')}</b><span>correct</span></div></div>
+  <p>${n('uncertain_cases')} more points are marked "uncertain" in the reference itself, so they are reported separately. Total: ${D.validation.length}.</p>
+  <p><b>No false alarms and ${n('missed_flooding')} misses:</b> the map is cautious. It is more likely to under-report water than to over-report it.</p>
+  <div class="callout">This is a check of 36 points, not an accuracy score for the whole map. The detection settings were chosen on 10 separate training points; nothing was adjusted to these 36. The reference image is from 4 May and the radar from 5 May, so some water may have drained in between.</div>
+  <h2>Every point</h2><table><tr><th>Point</th><th>Reference</th><th>Our map</th></tr>
+  ${D.validation.map(v => `<tr class="row" tabindex="0" data-val="${esc(v.point_id)}"><td><span class="dotc" style="background:var(${CAT[v.category][1]})"></span>${esc(v.point_id)}</td><td>${esc(v.suggested_label.replace('_', '-'))}</td><td>${esc(v.model_output.replace('_', '-'))}</td></tr>`).join('')}</table>`;
 
-const bars = (rows, max, col) => `<div class="bars">${rows.map(([k, sub, v, txt]) => `<span class="k">${k}${sub ? ` <small>${sub}</small>` : ''}</span><div class="track"><b style="width:${Math.max(0.8, 100 * v / max)}%;background:${col(k, sub)}"></b></div><span class="num">${txt}</span>`).join('')}</div>`;
-const lcRows = D.landcover.filter(r => r.flooded_ha > 0).map(r => [esc(r.name), '', r.flooded_ha, `${fmt(r.flooded_ha)} ha · ${r.share_of_class_pct.toFixed(1)}%`]);
-const rdRows = D.roads_by_class.map(r => [esc(r.highway), r.is_drivable ? '' : 'not drivable', r.exposed_km, `${r.exposed_km.toFixed(2)} km · ${(100 * r.exposed_km / (TOT.roads_km_by_class[r.highway] || 1)).toFixed(1)}%`]);
-const snRows = D.sensitivity.map(r => [`${r.drop_db.toFixed(1)} dB`, r.chosen ? 'used' : '', r.flooded_ha, `${fmt(r.flooded_ha)} ha · dev ${r.dev_flooded_detected}`]);
-$('brk').innerHTML = `<section><h2>Flooded area by land cover <small>ha · share of that class in the pilot area</small></h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}</section>
-  <section><h2>Exposed road length by OSM highway class <small>km · share of class length</small></h2>${bars(rdRows, rdRows[0][2], (k, sub) => sub ? 'var(--ink-3)' : 'var(--road)')}
-    <p class="note">Track, service, footway, path and construction are reported but excluded from the drivable total. All road figures are indicative: OSM geometry postdates May 2020.</p></section>
-  <section><h2>Sensitivity to the drop threshold <small>flooded ha · flooded dev points detected</small></h2>${bars(snRows, Math.max(...D.sensitivity.map(r => r.flooded_ha)), (k, sub) => sub ? 'var(--brand)' : 'var(--ink-3)')}
-    <p class="note">−3 dB is the strictest threshold that still detects 4 of 5 flooded development points. All four non-flooded development points stay correct at every threshold.</p></section>
-  <section><h2>Flood footprint</h2><table>
-    <tr><td>Flood patches (≥ ${P.min_patch_px / 100} ha)</td><td class="n">${fmt(D.run.flood_patches)}</td></tr>
-    <tr><td>Largest contiguous patch</td><td class="n">${fmt(TOT.largest_flood_patch_ha)} ha</td></tr>
-    <tr><td>Permanent water excluded</td><td class="n">${fmt(TOT.permanent_water_ha)} ha</td></tr>
-    <tr><td>Uncertain single-polarisation area (not counted)</td><td class="n">${fmt(D.run.uncertain_single_pol_ha)} ha</td></tr></table></section>`;
+const snRows = D.sensitivity.map(r => [`${r.drop_db.toFixed(1)} dB`, r.chosen ? 'used' : '', r.flooded_ha, `${fmt(r.flooded_ha)} ha`]);
+$('mth').innerHTML = `<h2>How new water is found</h2>
+  <p class="muted">Radar sees smooth water as dark. A place that was bright before the breach and dark after it is probably under water.</p>
+  <ol class="s">
+    <li><b>Clean the images.</b> A speckle filter (Lee, ${P.lee_window}×${P.lee_window} pixels) removes radar noise.</li>
+    <li><b>Find where the signal fell.</b> After minus before must be ${P.drop_db} dB or lower, meaning the signal lost at least half its power.</li>
+    <li><b>Check it looks like water now.</b> After the breach: VV ≤ ${P.post_vv_max_db} dB and VH ≤ ${P.post_vh_max_db} dB.</li>
+    <li><b>Both radar channels must agree.</b> Wet irrigated soil can fool one channel. If only one agrees, the place is marked "unsure" and not counted.</li>
+    <li><b>Remove old water.</b> Rivers, canals and the reservoir are taken out. The reservoir lost water, so its signal rose: step 2 never counts it.</li>
+    <li><b>Drop tiny patches</b> under ${P.min_patch_px / 100} ha.</li>
+    <li><b>Overlay.</b> Put the water on the cropland map and cut the roads at the water edge. Areas and lengths are measured in metres (${esc(D.run.crs)}).</li></ol>
+  <h2>How much the result depends on step 2</h2><p class="muted">Flooded area for different thresholds. −3 dB is the strictest value that still finds 4 of 5 flooded training points.</p>
+  ${bars(snRows, Math.max(...D.sensitivity.map(r => r.flooded_ha)), (sub) => sub ? 'var(--ink)' : 'var(--line-2)')}
+  <h2>Where it can be wrong</h2><ol class="s">
+    <li>Water under crops or between houses stays bright on radar and is missed.</li>
+    <li>A freshly irrigated smooth field can look like water.</li>
+    <li>The image is from day 4. Water that had already drained is not on the map.</li>
+    <li>The road map is current, not from 2020.</li></ol>
+  <h2>Data</h2><p class="muted">Copernicus Sentinel-1A radar (23 Apr and 5 May 2020, same orbit), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads, Sentinel-2 reference points. Contains modified Copernicus Sentinel data [2020].</p>
+  <h2>Settings of this run</h2><table>${Object.entries(P).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="n">${v}</td></tr>`).join('')}</table>`;
 
-$('mth').innerHTML = `<section><h2>Detection rule</h2><ol class="m">
-    <li>Lee speckle filter, ${P.lee_window}×${P.lee_window} window, in linear power, on pre and post VV and VH.</li>
-    <li>Directional change: <code>post − pre ≤ ${P.drop_db} dB</code> (power at least halved). Reservoir drawdown raises backscatter, so it cannot pass.</li>
-    <li>Water-like after the event: <code>VV ≤ ${P.post_vv_max_db} dB</code> and <code>VH ≤ ${P.post_vh_max_db} dB</code> (Otsu thresholds of the post image: ${D.run.otsu_post_event_thresholds_db.post_vv_db} / ${D.run.otsu_post_event_thresholds_db.post_vh_db}).</li>
-    <li>VV and VH must both pass. Single-polarisation patches are mapped as uncertain and excluded from totals.</li>
-    <li>Exclude <code>permanent_water_mask == 1</code> plus a ${P.perm_water_buffer_px * 10} m shoreline guard.</li>
-    <li>3×3 opening, remove patches under ${P.min_patch_px / 100} ha, fill holes under ${P.max_hole_px / 100} ha.</li>
-    <li>Exposure: flood mask × WorldCover 2020 cropland; OSM road lines clipped to the footprint, clipped length only.</li></ol></section>
-  <section><h2>Run parameters</h2><table>${Object.entries(P).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="n">${v}</td></tr>`).join('')}
-    <tr><td>CRS for all areas and lengths</td><td class="n">${esc(D.run.crs)}</td></tr><tr><td>Grid</td><td class="n">${D.run.pixel_m} m</td></tr></table></section>
-  <section><h2>Known error sources</h2><ol class="m">
-    <li>Missed flooding under vegetation and between buildings (double bounce keeps the signal bright).</li>
-    <li>Freshly irrigated smooth fields can pass both tests (wet-soil false positives).</li>
-    <li>Post image is T+4 d: water that had drained by 5 May is not mapped.</li>
-    <li>OSM roads are current, not May 2020. WorldCover is an annual map.</li>
-    <li>Flat terrain: no DEM or HAND filter applied.</li></ol></section>
-  <section><h2>Data</h2><p class="note" style="margin:0">Copernicus Sentinel-1A IW GRD RTC (rel. orbit 151, descending), EC JRC Global Surface Water, ESA WorldCover 2020 v100, OpenStreetMap roads, Copernicus Sentinel-2 L2A reference points. Contains modified Copernicus Sentinel data [2020].</p></section>`;
-
-$('right').addEventListener('click', (e) => {
+$('side').addEventListener('click', (e) => {
   const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
   if (p) { show('prio'); const m = prioM[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
   if (v) { show('val'); const m = valM[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
 });
-$('right').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.row')) e.target.click(); });
+$('side').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.row')) e.target.click(); });
 apply();
 </script>
 </body>
