@@ -58,6 +58,10 @@ MIN_PATCH_PX = 50
 MAX_HOLE_PX = 50
 
 MAJOR_ROADS = ["motorway", "trunk", "primary", "secondary", "tertiary"]
+WORLDCOVER_CLASSES = {
+    10: "Tree cover", 20: "Shrubland", 30: "Grassland", 40: "Cropland", 50: "Built-up",
+    60: "Bare / sparse vegetation", 80: "Permanent water", 90: "Herbaceous wetland",
+}
 
 DATES = {
     "pre": "2020-04-23T01:30Z (Sentinel-1A, rel. orbit 151 descending)",
@@ -331,6 +335,20 @@ def priority_locations(res: dict, roads_exposed: gpd.GeoDataFrame, cropland: np.
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
+def landcover_breakdown(flood: np.ndarray, worldcover: np.ndarray, in_aoi: np.ndarray) -> pd.DataFrame:
+    """Flooded area per ESA WorldCover 2020 class, and its share of that class inside the AOI."""
+    rows = []
+    for code, name in WORLDCOVER_CLASSES.items():
+        cls = (worldcover == code) & in_aoi
+        total_ha = cls.sum() * PIXEL_HA
+        flooded_ha = (flood & cls).sum() * PIXEL_HA
+        if total_ha == 0:
+            continue
+        rows.append(dict(worldcover_class=code, name=name, flooded_ha=round(float(flooded_ha), 1),
+                         class_total_ha=round(float(total_ha), 1), share_of_class_pct=round(100 * flooded_ha / total_ha, 2)))
+    return pd.DataFrame(rows).sort_values("flooded_ha", ascending=False)
+
+
 def dev_check(flood: np.ndarray, transform) -> pd.DataFrame:
     """Model output at the 10 development points (the only points used for tuning)."""
     dev = gpd.read_file(PACK / "05_validation" / "dev_examples.gpkg").to_crs(CRS)
@@ -386,6 +404,11 @@ def main() -> None:
     counts = val["category"].value_counts().to_dict()
     assert len(val) == 36 and sum(counts.values()) == 36
 
+    landcover = landcover_breakdown(flood, worldcover, res["in_aoi"])
+    landcover.to_csv(OUT / "flood_by_landcover.csv", index=False)
+    all_roads = gpd.clip(gpd.read_file(PACK / "04_exposure" / "osm_roads.gpkg").to_crs(CRS), res["aoi"])
+    road_totals = (all_roads.assign(km=all_roads.geometry.length / 1000.0).groupby(["highway", "is_drivable"], as_index=False)["km"].sum())
+
     prio = priority_locations(res, roads, cropland, worldcover)
     prio.drop(columns="geometry").to_csv(OUT / "priority_locations.csv", index=False)
     prio.to_crs("EPSG:4326").to_file(OUT / "priority_locations.geojson", driver="GeoJSON")
@@ -413,6 +436,14 @@ def main() -> None:
         flood_patches=int(len(flood_polys)), priority_locations=int(len(prio)),
         uncertain_single_pol_ha=round(float(res["single_pol"].sum() * PIXEL_HA), 1),
         otsu_post_event_thresholds_db=res["otsu"],
+        totals_in_aoi=dict(
+            cropland_ha=round(float(((cropland == 1) & res["in_aoi"]).sum() * PIXEL_HA), 1),
+            permanent_water_ha=round(float((res["permanent"] & res["in_aoi"]).sum() * PIXEL_HA), 1),
+            roads_all_km=round(float(road_totals["km"].sum()), 2),
+            roads_drivable_km=round(float(road_totals.loc[road_totals["is_drivable"], "km"].sum()), 2),
+            roads_km_by_class={r.highway: round(float(r.km), 2) for r in road_totals.itertuples()},
+            largest_flood_patch_ha=round(float(flood_polys["area_ha"].max()), 1),
+        ),
     )
     (OUT / "run_info.json").write_text(json.dumps(run_info, indent=2))
 

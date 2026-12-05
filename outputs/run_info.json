@@ -23,5 +23,29 @@
   "otsu_post_event_thresholds_db": {
     "post_vv_db": -12.02,
     "post_vh_db": -18.72
+  },
+  "totals_in_aoi": {
+    "cropland_ha": 64186.8,
+    "permanent_water_ha": 2269.9,
+    "roads_all_km": 832.94,
+    "roads_drivable_km": 563.58,
+    "roads_km_by_class": {
+      "construction": 0.15,
+      "footway": 4.98,
+      "living_street": 62.94,
+      "path": 1.92,
+      "primary": 19.24,
+      "primary_link": 0.02,
+      "residential": 149.6,
+      "secondary": 92.77,
+      "secondary_link": 0.07,
+      "service": 97.1,
+      "tertiary": 30.56,
+      "track": 165.22,
+      "trunk": 77.72,
+      "trunk_link": 0.75,
+      "unclassified": 129.91
+    },
+    "largest_flood_patch_ha": 6229.6
   }
 }

@@ -107,7 +107,7 @@ requirements.txt        tested dependency list
 
 ### Deliverables in `outputs/`
 
-`summary_metrics.csv`, `exposed_roads_by_class.csv`, `validation_results.csv`, `priority_locations.csv`, `priority_locations.geojson`, `new_flood_extent.gpkg`, `exposed_roads.gpkg`, `exposed_cropland.gpkg`, `exposed_cropland.tif` (all analysis layers in EPSG:32642), plus `new_flood_extent.tif`, `dev_check.csv`, `sensitivity_drop_threshold.csv`, `run_info.json`.
+`summary_metrics.csv`, `exposed_roads_by_class.csv`, `validation_results.csv`, `priority_locations.csv`, `priority_locations.geojson`, `new_flood_extent.gpkg`, `exposed_roads.gpkg`, `exposed_cropland.gpkg`, `exposed_cropland.tif` (all analysis layers in EPSG:32642), plus `new_flood_extent.tif`, `flood_by_landcover.csv`, `dev_check.csv`, `sensitivity_drop_threshold.csv`, `run_info.json`.
 
 ## How to run
 
@@ -135,20 +135,19 @@ python -m http.server 8765 --directory docs
 
 Open http://localhost:8765 to view the map.
 
-## The map
+## The dashboard
 
-A guided story in 8 steps (arrow keys or the Next button), in English or Russian:
+A single-screen analysis dashboard (`docs/index.html`, static, no server code):
 
-1. **Before** - radar image of 23 April 2020.
-2. **After** - radar image of 5 May 2020.
-3. **Compare** - drag a handle to swipe between the two dates.
-4. **Water** - likely new flooding with permanent water removed, and the rule in plain words.
-5. **Impact** - the four required numbers and the road breakdown.
-6. **Priorities** - ranked places to inspect; click one to fly there and read the reasoning.
-7. **Check** - the 36 validation points in 5 categories, every point clickable.
-8. **Method** - final map with uncertain zones, optional raw radar change view, exact parameters of the run, known limits.
-
-The Layers button on the map lets you switch any layer on or off at any step.
+- **Timeline** in the header: Sentinel-2 reference (19 Apr), Sentinel-1A pre-event (23 Apr, T-8 d), breach (1 May, T0), Sentinel-1A post-event (5 May, T+4 d).
+- **Impact panel:** the four required numbers, each with its share of the pilot area, of cropland, or of the road network.
+- **Radar evidence:** pre image, post image, swipe between them, change composite (red = backscatter decreased).
+- **Layers:** new flooding, exposed cropland, permanent water, uncertain single-polarisation zones, exposed roads, road network, pilot boundary, priority locations, validation and development points.
+- **Pixel inspector:** click anywhere on the map to read pre/post VV and VH backscatter, the change, which detection rules the pixel passes, its final class and land cover.
+- **Priority:** ranked table; click a row to fly to the location and read the reasoning.
+- **Validation:** matrix of the 5 categories over the 36 points and a per-point table.
+- **Breakdown:** flooded area by land cover, exposed road length by OSM class, sensitivity of the flooded area to the drop threshold, footprint statistics.
+- **Method:** the rule, the exact run parameters, known error sources.
 
 ## Data sources
 

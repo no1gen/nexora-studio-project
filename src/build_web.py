@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 from pyproj import Transformer
+from rasterio import Affine
 from rasterio.warp import Resampling, calculate_default_transform, reproject
 
 import flood_pipeline as fp
@@ -25,12 +26,18 @@ DOCS = fp.ROOT / "docs"
 LAYERS = DOCS / "layers"
 
 
-def warp(arr: np.ndarray, src_transform, resampling, dst_nodata):
-    """Warp a 2D array from the UTM grid to EPSG:3857. Returns array and lat/lon bounds."""
+def warp(arr: np.ndarray, src_transform, resampling, dst_nodata, scale: int = 1, with_grid: bool = False):
+    """Warp a 2D array from the UTM grid to EPSG:3857. Returns array and lat/lon bounds.
+
+    scale > 1 makes the output pixels that many times coarser (used for the pixel inspector).
+    """
     h, w = arr.shape
     left, top = src_transform * (0, 0)
     right, bottom = src_transform * (w, h)
     dst_transform, dw, dh = calculate_default_transform(fp.CRS, "EPSG:3857", w, h, left, bottom, right, top)
+    if scale > 1:
+        dst_transform = dst_transform * Affine.scale(scale)
+        dw, dh = int(np.ceil(dw / scale)), int(np.ceil(dh / scale))
     dst = np.full((dh, dw), dst_nodata, dtype=arr.dtype)
     reproject(arr, dst, src_transform=src_transform, src_crs=fp.CRS, dst_transform=dst_transform,
               dst_crs="EPSG:3857", resampling=resampling, src_nodata=dst_nodata, dst_nodata=dst_nodata)
@@ -39,6 +46,8 @@ def warp(arr: np.ndarray, src_transform, resampling, dst_nodata):
     to_wgs = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True)
     west, south = to_wgs.transform(x0, y0)
     east, north = to_wgs.transform(x1, y1)
+    if with_grid:
+        return dst, dict(x0=x0, y1=y1, res=dst_transform.a, w=dw, h=dh)
     return dst, [[south, west], [north, east]]
 
 
@@ -66,11 +75,41 @@ def save_mask(name: str, mask: np.ndarray, transform, rgba: tuple[int, int, int,
     return bounds
 
 
+DB_MIN, DB_RANGE = -35.0, 40.0  # inspector bytes cover -35..+5 dB in 0.157 dB steps
+
+
+def save_inspector(res: dict, cropland: np.ndarray, worldcover: np.ndarray) -> dict:
+    """Pack filtered backscatter and class flags into one RGB PNG for the click-to-inspect tool.
+
+    Top half:    R = pre VV, G = post VV, B = flags (1 flood, 2 permanent water, 4 cropland, 8 uncertain, 16 in AOI)
+    Bottom half: R = pre VH, G = post VH, B = ESA WorldCover class
+    Sampled at about 20 m. Values are the Lee-filtered dB used by the pipeline.
+    """
+    t = res["transform"]
+
+    def band(db):
+        w, grid = warp(np.where(np.isfinite(db), db, -9999.0).astype("float32"), t, Resampling.bilinear, -9999.0, scale=2, with_grid=True)
+        q = np.clip(np.round((w - DB_MIN) / DB_RANGE * 255.0), 0, 255)
+        return np.where(w <= -9000, 0, q).astype("uint8"), grid
+
+    def cat(a):
+        return warp(a.astype("uint8"), t, Resampling.nearest, 0, scale=2, with_grid=True)[0]
+
+    flags = (res["flood"] * 1 + res["permanent"] * 2 + (cropland == 1) * 4 + res["single_pol"] * 8 + res["in_aoi"] * 16).astype("uint8")
+    pre_vv, grid = band(res["pre_vv"])
+    top = np.dstack([pre_vv, band(res["post_vv"])[0], cat(flags)])
+    bottom = np.dstack([band(res["pre_vh"])[0], band(res["post_vh"])[0], cat(worldcover)])
+    Image.fromarray(np.vstack([top, bottom]), "RGB").save(LAYERS / "inspector.png", optimize=True)
+    return dict(grid, db_min=DB_MIN, db_range=DB_RANGE)
+
+
 def main() -> None:
     LAYERS.mkdir(parents=True, exist_ok=True)
     res = fp.detect_flood()
     t = res["transform"]
     cropland, _, _ = fp.read_raster("04_exposure/cropland_mask_2020.tif")
+    worldcover, _, _ = fp.read_raster("04_exposure/worldcover_2020_10m.tif")
+    inspector = save_inspector(res, cropland, worldcover)
 
     bounds = save_sar("sar_pre_vv", [stretch(res["pre_vv"], -25, -3)], t)
     save_sar("sar_post_vv", [stretch(res["post_vv"], -25, -3)], t)
@@ -78,7 +117,7 @@ def main() -> None:
     save_sar("sar_change", [stretch(res["pre_vv"], -25, -3), stretch(res["post_vv"], -25, -3), stretch(res["post_vv"], -25, -3)], t)
     save_mask("flood", res["flood"], t, (30, 144, 255, 255))
     save_mask("cropland_exposed", res["flood"] & (cropland == 1), t, (190, 240, 0, 255))
-    save_mask("permanent_water", res["permanent"], t, (11, 42, 111, 255))
+    save_mask("permanent_water", res["permanent"], t, (38, 84, 196, 255))
     save_mask("uncertain", res["single_pol"], t, (255, 212, 0, 255))
 
     def geojson(gdf: gpd.GeoDataFrame, simplify: float | None = None) -> dict:
@@ -99,6 +138,10 @@ def main() -> None:
         roads_by_class=pd.read_csv(fp.OUT / "exposed_roads_by_class.csv").to_dict("records"),
         validation=val.to_dict("records"),
         priority=pd.read_csv(fp.OUT / "priority_locations.csv").to_dict("records"),
+        landcover=pd.read_csv(fp.OUT / "flood_by_landcover.csv").to_dict("records"),
+        sensitivity=pd.read_csv(fp.OUT / "sensitivity_drop_threshold.csv").to_dict("records"),
+        inspector=inspector,
+        worldcover_classes=fp.WORLDCOVER_CLASSES,
         dev=[dict(point_id=r.point_id, label=r.label, lat=r.lat, lon=r.lon) for r in dev.itertuples()],
         aoi=geojson(res["aoi"]),
         exposed_roads=geojson(roads[["highway", "name", "ref", "is_drivable", "exposed_km", "geometry"]], 2.0),
