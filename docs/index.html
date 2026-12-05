@@ -243,7 +243,9 @@ const TXT = {
     s7note: 'This is a check of 36 points, not an accuracy score for the whole map. We set our thresholds on 10 separate training points and did not adjust anything to these 36. The reference is from 4 May and the radar from 5 May, so some water could have drained in between.',
     s7read: 'Zero false alarms and five misses: the map is cautious. It is more likely to under-report water than to over-report it.',
     perPoint: 'Every point', pointCols: ['Point', 'Reference', 'Our map', 'VV change', 'VH change'],
-    s8: `<p class="lead">The map now shows the radar change picture. Red is where the signal fell.</p>`,
+    s8: `<p class="lead">How the map was made, step by step, and where it can be wrong.</p>
+      <p>Yellow marks places where only one of the two radar channels says "water". We are not sure about them, so they are not counted.</p>`,
+    s8raw: ['Final map', 'Raw radar change'], s8rawNote: 'Raw radar change: red = the signal fell (possible water), cyan = it rose. This is the evidence before any filtering, so it looks noisy.',
     methodH: 'Steps', paramsH: 'Exact settings of this run', limitsH: 'Where it can be wrong', dataH: 'Data',
     method: (p) => [`Noise filter (Lee, ${p.lee_window}×${p.lee_window} pixels) on both dates and both channels.`, `Change = after minus before, in dB. Keep pixels that fell by ${Math.abs(p.drop_db)} dB or more.`, `Keep only pixels that are dark afterwards: VV ≤ ${p.post_vv_max_db} dB and VH ≤ ${p.post_vh_max_db} dB. These limits come from Otsu's automatic split of the image.`, 'VV and VH must both pass. If only one passes, the place is marked "not sure" and is not counted.', `Remove permanent water (JRC ≥ 80% or WorldCover water) plus ${p.perm_water_buffer_px * 10} m along the banks.`, `Remove patches smaller than ${p.min_patch_px / 100} ha.`, 'Overlay with cropland and roads. Roads are cut at the water edge; only the part inside is measured.', 'All areas and lengths are measured in metres (EPSG:32642).'],
     limits: ['Water under crops or between houses stays bright on radar and is missed.', 'A freshly irrigated smooth field can look like water.', '5 May is four days after the breach. Water that had drained is not on the map.', 'The road map is current, not from 2020.', 'The flooded area depends on the threshold: about 6,400 ha at −4 dB, 11,000 ha at −2 dB.'],
@@ -304,7 +306,9 @@ const TXT = {
     s7note: 'Это проверка 36 точек, а не оценка точности всей карты. Пороги мы подбирали на 10 отдельных учебных точках и под эти 36 ничего не подгоняли. Эталон снят 4 мая, радар 5 мая: часть воды могла уйти.',
     s7read: 'Ноль ложных тревог и пять пропусков: карта осторожная. Она скорее недосчитает воду, чем пересчитает.',
     perPoint: 'Каждая точка', pointCols: ['Точка', 'Эталон', 'Наша карта', 'VV', 'VH'],
-    s8: `<p class="lead">На карте сейчас картинка изменения радара. Красное: там сигнал упал.</p>`,
+    s8: `<p class="lead">Как сделана карта, по шагам, и где она может ошибаться.</p>
+      <p>Жёлтым отмечены места, где «вода» показывает только один из двух каналов радара. Мы в них не уверены и в итог не считаем.</p>`,
+    s8raw: ['Итоговая карта', 'Сырое изменение радара'], s8rawNote: 'Сырое изменение радара: красное = сигнал упал (возможно вода), голубое = вырос. Это данные до всякой очистки, поэтому картинка шумная.',
     methodH: 'Шаги', paramsH: 'Точные настройки этого запуска', limitsH: 'Где метод может ошибаться', dataH: 'Данные',
     method: (p) => [`Фильтр шума (Lee, ${p.lee_window}×${p.lee_window} пикселей) для обеих дат и обоих каналов.`, `Изменение = после минус до, в дБ. Оставляем пиксели, где упало на ${Math.abs(p.drop_db)} дБ и больше.`, `Оставляем только тёмные после события: VV ≤ ${p.post_vv_max_db} дБ и VH ≤ ${p.post_vh_max_db} дБ. Пороги даёт автоматический метод Оцу.`, 'VV и VH должны пройти оба. Если прошёл один, место помечается «не уверены» и не считается.', `Убираем постоянную воду (JRC ≥ 80% или вода в WorldCover) плюс ${p.perm_water_buffer_px * 10} м вдоль берегов.`, `Убираем пятна меньше ${p.min_patch_px / 100} га.`, 'Накладываем на поля и дороги. Дорогу режем по кромке воды, меряем только кусок внутри.', 'Все площади и длины считаем в метрах (EPSG:32642).'],
     limits: ['Вода под посевами и между домами на радаре остаётся светлой, мы её пропускаем.', 'Свежеполитое гладкое поле может выглядеть как вода.', '5 мая: четыре дня после прорыва. Ушедшей воды на карте нет.', 'Карта дорог сегодняшняя, не 2020 года.', 'Площадь зависит от порога: около 6 400 га при −4 дБ и 11 000 га при −2 дБ.'],
@@ -436,7 +440,10 @@ const STEPS = [
       return `${t.s7}<div class="bar">${bar}</div><table>${counts}<tr><td><b>${t.total}</b></td><td class="n"><b>${D.validation.length}</b></td></tr></table>
         <p style="margin-top:12px"><b>${t.s7read}</b></p><div class="hint">${INFO}<span>${t.s7note}</span></div>
         <h2>${t.perPoint}</h2><table><tr>${t.pointCols.map((c, i) => `<th class="${i > 2 ? 'n' : ''}">${c}</th>`).join('')}</tr>${pts}</table>`; } },
-  { sar: 'change', base: 'None', on: ['aoi', 'unc'], body: (t) => `${t.s8}<h2>${t.methodH}</h2><ol class="plain">${t.method(P).map(x => `<li>${x}</li>`).join('')}</ol>
+  { sar: 'none', base: 'Satellite', on: ['aoi', 'flood', 'perm', 'unc'], body: (t) => `${t.s8}
+      <div class="key">${swatch('flood')}<span>${t.L.flood}</span>${swatch('unc')}<span>${t.L.unc}</span>${swatch('perm')}<span>${t.L.perm}</span></div>
+      <div class="seg" style="margin-bottom:6px"><button data-raw="0" class="${state.sar === 'change' ? '' : 'on'}">${t.s8raw[0]}</button><button data-raw="1" class="${state.sar === 'change' ? 'on' : ''}">${t.s8raw[1]}</button></div>
+      ${state.sar === 'change' ? `<div class="hint">${INFO}<span>${t.s8rawNote}</span></div>` : ''}<h2>${t.methodH}</h2><ol class="plain">${t.method(P).map(x => `<li>${x}</li>`).join('')}</ol>
       <h2>${t.limitsH}</h2><ol class="plain">${t.limits.map(x => `<li>${x}</li>`).join('')}</ol>
       <h2>${t.paramsH}</h2><table>${Object.entries(P).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="n">${v}</td></tr>`).join('')}</table>
       <h2>${t.dataH}</h2><p>${t.data}</p>` },
@@ -473,6 +480,8 @@ document.addEventListener('keydown', (e) => {
 $('story').addEventListener('click', (e) => {
   const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
   if (p) { const m = prioMarkers[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
+  const raw = e.target.closest('[data-raw]');
+  if (raw) { const on = raw.dataset.raw === '1'; state.sar = on ? 'change' : 'none'; state.base = on ? 'None' : 'Satellite'; applyMap(); const y = $('story').scrollTop; renderPanel(); $('story').scrollTop = y; }
   if (v) { const m = valMarkers[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
 });
 document.querySelector('.lang').addEventListener('click', (e) => {

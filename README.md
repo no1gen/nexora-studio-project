@@ -146,7 +146,7 @@ A guided story in 8 steps (arrow keys or the Next button), in English or Russian
 5. **Impact** - the four required numbers and the road breakdown.
 6. **Priorities** - ranked places to inspect; click one to fly there and read the reasoning.
 7. **Check** - the 36 validation points in 5 categories, every point clickable.
-8. **Method** - change composite, exact parameters of the run, known limits.
+8. **Method** - final map with uncertain zones, optional raw radar change view, exact parameters of the run, known limits.
 
 The Layers button on the map lets you switch any layer on or off at any step.
 
