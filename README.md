@@ -3,13 +3,17 @@
 Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and Exposed Assets**
 
 - **Team:** Nexore Studio
-- **Members and roles:**
-  - Mahmud Nasriddinov - team leader
-  - Muhammadali Abdurakhmanov - developer (method, pipeline code, web map)
-  - Nizom Abdurakhimov - developer
-  - Bahodir Toshtemirov - assistant developer
-  - Khayrullo Nurakhmadov - presenter (video, presentation, Q&A)
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
+
+### Team
+
+| Member | Role | Responsible for |
+|---|---|---|
+| Mahmud Nasriddinov | `Team Lead` | `coordination` `planning` `submission` |
+| Muhammadali Abdurakhmanov | `Developer` | `SAR change detection` `pipeline` `web map` |
+| Nizom Abdurakhimov | `Developer` | `exposure analysis` `roads and cropland` `outputs` |
+| Bahodir Toshtemirov | `Assistant Developer` | `validation` `testing` `reproducibility` |
+| Khayrullo Nurakhmadov | `Presenter` | `MVP video` `presentation` `Q&A` |
 
 ## What this project does
 
