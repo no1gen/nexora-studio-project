@@ -151,7 +151,7 @@ const FIG = [
 const rdRows = D.roads_by_class.filter(r => r.exposed_km >= 0.05).map(r => [esc(r.highway.replace('_', ' ')), r.is_drivable ? '' : 'not drivable', r.exposed_km, `${r.exposed_km.toFixed(1)} km`]);
 const lcRows = D.landcover.filter(r => r.flooded_ha >= 5).map(r => [esc(r.name), '', r.flooded_ha, `${fmt(r.flooded_ha)} ha`]);
 $('ov').innerHTML = `<h2>What the flood reached</h2><p class="muted">Inside the study area, four days after the breach.</p>
-  ${FIG.map(([l, sub, v, u, d, est]) => `<div class="fig"><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small></div><div class="v num">${fmt(v, d)}<span>${u}</span></div></div>`).join('')}
+  <div class="figs">${FIG.map(([l, sub, v, u, d, est]) => `<div class="fig"><div class="v num">${fmt(v, d)}<span>${u}</span></div><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small></div></div>`).join('')}</div>
   <div class="callout">These are areas and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage, a closed road, or people in danger. Road figures are estimates because the road map is from today, not May 2020.</div>
   <h2>Sample check on 36 reference points</h2><p class="muted">How our map answered at points with a known answer.</p>
   <div class="cards">${[['correctly_detected_flooding', 'water found', '--tp'], ['missed_flooding', 'water missed', '--fn'], ['false_positives', 'false alarms', '--fp'], ['correctly_non_flooded', 'dry, correct', '--ink'], ['uncertain_cases', 'reference unsure', '--ink-2']]
@@ -209,3 +209,29 @@ $('side').addEventListener('click', (e) => {
 });
 $('side').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.row')) e.target.click(); });
 apply();
+
+// ---------------------------------------------------------------- open a tab or view from the address (dashboard.html#prio)
+function openTab(id) { const b = document.querySelector(`.tabs [data-tab="${id}"]`); if (b) b.click(); }
+const hash = location.hash.slice(1);
+if (['prio', 'val', 'mth'].includes(hash)) openTab(hash);
+if (hash === 'compare') { state.view = 'swipe'; apply(); }
+
+// ---------------------------------------------------------------- short guided tour (4 steps, can be skipped)
+const TOUR = [
+  ['Real radar images', 'This is the satellite radar picture from 23 April 2020, before the dam broke. Bright is land, dark is water.', () => { state.view = 'pre'; apply(); }],
+  ['Four days after the breach', 'The same area on 5 May 2020. The new dark zone in the upper right is flood water.', () => { state.view = 'post'; apply(); }],
+  ['Blue is new water', 'Mirob marks water that was not there before. Click anywhere on the map to see why a point was, or was not, marked.', () => { state.view = 'flood'; apply(); openTab('ov'); }],
+  ['Where to go first', 'Numbered pins are places ranked for field checks. The list is on the right: click one to fly there.', () => { openTab('prio'); }],
+];
+let tourStep = 0;
+function showTour() {
+  const [title, text, run] = TOUR[tourStep], last = tourStep === TOUR.length - 1;
+  run();
+  $('tour').hidden = false;
+  $('tour').innerHTML = `<div class="step"><span class="pill">${tourStep + 1} / ${TOUR.length}</span><span class="dots">${TOUR.map((_, i) => `<i class="${i <= tourStep ? 'on' : ''}"></i>`).join('')}</span></div>
+    <h3>${title}</h3><p>${text}</p><div class="row"><button class="skip" data-tour="end">${last ? '' : 'Skip'}</button><button class="next" data-tour="${last ? 'end' : 'next'}">${last ? 'Done' : 'Next'}</button></div>`;
+}
+function endTour() { $('tour').hidden = true; state.view = 'flood'; apply(); openTab('ov'); try { localStorage.setItem('tourDone', '1'); } catch (e) {} }
+$('tour').onclick = (e) => { const a = e.target.closest('[data-tour]'); if (!a) return; if (a.dataset.tour === 'next') { tourStep += 1; showTour(); } else endTour(); };
+let tourDone = false; try { tourDone = localStorage.getItem('tourDone') === '1'; } catch (e) {}
+if (!tourDone && !hash && matchMedia('(min-width: 981px)').matches) showTour();

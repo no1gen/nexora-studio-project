@@ -15,8 +15,10 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from pyproj import Transformer
+from scipy import ndimage as ndi
+from skimage.restoration import denoise_nl_means
 from rasterio import Affine
 from rasterio.warp import Resampling, calculate_default_transform, reproject
 
@@ -130,21 +132,83 @@ def export_geojson() -> dict:
     return sizes
 
 
-def save_landing_images(res: dict) -> None:
-    """Pictures for the landing page: the north-east part of the area, where most of the flooding is.
+def display_radar(db: np.ndarray, size: tuple[int, int]) -> Image.Image:
+    """Turn a crop of filtered radar data into a clean greyscale picture for the landing page.
 
-    Cut straight from the 10 m analysis grid (no reprojection), 20 km x 12.5 km, saved at 1600 x 1000.
+    Display only. Steps: stretch -25..-3 dB to 0..1, remove the remaining speckle grain with a
+    non-local-means filter (it averages similar-looking patches, it does not invent detail),
+    then enlarge with Lanczos interpolation and sharpen slightly. No AI upscaling is used.
+    """
+    grey = np.nan_to_num(np.clip((db + 25.0) / 22.0, 0.0, 1.0))
+    grey = denoise_nl_means(grey, h=0.07, patch_size=5, patch_distance=6, fast_mode=True)
+    picture = Image.fromarray((grey ** 0.92 * 255).astype("uint8"), "L").resize(size, Image.LANCZOS)
+    return picture.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=2))
+
+
+def display_mask(mask: np.ndarray, size: tuple[int, int], rgb: tuple[int, int, int]) -> Image.Image:
+    """Flood mask with smooth, anti-aliased edges instead of 10 m stair-steps (display only)."""
+    zoom = (size[1] / mask.shape[0], size[0] / mask.shape[1])
+    soft = ndi.gaussian_filter(ndi.zoom(mask.astype("float32"), zoom, order=1), sigma=1.6)
+    alpha = np.clip((soft - 0.38) / 0.24, 0.0, 1.0)
+    rgba = np.zeros(soft.shape + (4,), dtype="uint8")
+    rgba[..., :3] = rgb
+    rgba[..., 3] = (alpha * 255).astype("uint8")
+    return Image.fromarray(rgba, "RGBA")
+
+
+def save_landing_images(res: dict) -> None:
+    """Pictures for the landing page, cut straight from the 10 m analysis grid (no reprojection).
+
+    Main view: the north-east 20 km x 12.5 km, where most of the flooding is, at 3200 x 2000
+    (and 1600 x 1000 for small screens). Three smaller pictures illustrate the method steps.
     """
     out = DOCS / "landing"
     out.mkdir(parents=True, exist_ok=True)
-    rows, cols = slice(0, 1250), slice(res["flood"].shape[1] - 2000, res["flood"].shape[1])
-    size = (1600, 1000)
-    for name, db in (("before", res["pre_vv"]), ("after", res["post_vv"])):
-        grey = np.nan_to_num(stretch(db[rows, cols], -25, -3)).astype("uint8")
-        Image.fromarray(grey, "L").resize(size, Image.LANCZOS).save(out / f"radar_{name}.webp", quality=80, method=4)
-    water = np.zeros((1250, 2000, 4), dtype="uint8")
-    water[res["flood"][rows, cols]] = (30, 144, 255, 255)
-    Image.fromarray(water, "RGBA").resize(size, Image.LANCZOS).save(out / "flood.png", optimize=True)
+    blue, red = (30, 144, 255), (255, 72, 66)
+    width = res["flood"].shape[1]
+    rows, cols = slice(0, 1250), slice(width - 2000, width)
+    big, small = (3200, 2000), (1600, 1000)
+
+    before, after = display_radar(res["pre_vv"][rows, cols], big), display_radar(res["post_vv"][rows, cols], big)
+    water = display_mask(res["flood"][rows, cols], big, blue)
+    for name, picture in (("radar_before", before), ("radar_after", after), ("flood", water)):
+        picture.save(out / f"{name}@2x.webp", quality=84, method=5)
+        picture.resize(small, Image.LANCZOS).save(out / f"{name}.webp", quality=84, method=5)
+
+    def with_water(radar: Image.Image, mask: Image.Image) -> Image.Image:
+        # "Screen" blend: the blue brightens the dark radar picture, so its texture stays visible.
+        base = radar.convert("RGB")
+        tint = Image.new("RGB", base.size, tuple(int(v * 0.84) for v in blue))
+        return Image.composite(ImageChops.screen(base, tint), base, mask.getchannel("A"))
+
+    # Step 1: left half before, right half after.
+    step = (1200, 750)
+    half = step[0] // 2
+    one = before.resize(step, Image.LANCZOS)
+    one.paste(after.resize(step, Image.LANCZOS).crop((half, 0, step[0], step[1])), (half, 0))
+    ImageDraw.Draw(one).line([(half, 0), (half, step[1])], fill=255, width=3)
+    one.save(out / "step1_compare.webp", quality=84, method=5)
+
+    # Step 2: the after image with the mapped new water.
+    with_water(after, water).resize(step, Image.LANCZOS).save(out / "step2_water.webp", quality=84, method=5)
+
+    # Step 3: a closer 14.4 km x 9 km view around the flooded trunk road, with the exposed roads drawn.
+    t = res["transform"]
+    roads = gpd.read_file(fp.OUT / "exposed_roads.gpkg")
+    centre = roads.loc[roads["highway"] == "trunk"].geometry.union_all().centroid
+    c0 = int(np.clip((centre.x - t.c) / t.a - 720, 0, width - 1440))
+    r0 = int(np.clip((centre.y - t.f) / t.e - 450, 0, res["flood"].shape[0] - 900))
+    rows3, cols3 = slice(r0, r0 + 900), slice(c0, c0 + 1440)
+    close_size = (2400, 1500)
+    close = with_water(display_radar(res["post_vv"][rows3, cols3], close_size), display_mask(res["flood"][rows3, cols3], close_size, blue))
+    draw, scale = ImageDraw.Draw(close), close_size[0] / 1440
+    to_px = lambda x, y: (((x - t.c) / t.a - c0) * scale, ((y - t.f) / t.e - r0) * scale)
+    for road in roads.itertuples():
+        for line in getattr(road.geometry, "geoms", [road.geometry]):
+            draw.line([to_px(x, y) for x, y in line.coords], fill=red, width=8 if road.is_drivable else 3, joint="curve")
+    close.resize(step, Image.LANCZOS).save(out / "step3_roads.webp", quality=84, method=5)
+    for old in ("flood.png",):  # replaced by the WebP versions
+        (out / old).unlink(missing_ok=True)
 
 
 def main() -> None:
