@@ -103,8 +103,36 @@ def save_inspector(res: dict, cropland: np.ndarray, worldcover: np.ndarray) -> d
     return dict(grid, db_min=DB_MIN, db_range=DB_RANGE)
 
 
+def export_geojson() -> dict:
+    """Write the result layers as GeoJSON in EPSG:4326 (latitude/longitude) for web maps and GIS.
+
+    These files are for DISPLAY and sharing. Every area and length is measured earlier,
+    in EPSG:32642; nothing is measured from these files.
+    """
+    out_dir, web_dir = fp.OUT / "geojson", DOCS / "geojson"
+    out_dir.mkdir(exist_ok=True)
+    web_dir.mkdir(parents=True, exist_ok=True)
+    roads = gpd.read_file(fp.OUT / "exposed_roads.gpkg")
+    layers = {
+        "flood": gpd.read_file(fp.OUT / "new_flood_extent.gpkg"),
+        "flooded_cropland": gpd.read_file(fp.OUT / "exposed_cropland.gpkg"),
+        "exposed_roads_drivable": roads[roads["is_drivable"]],
+        "exposed_roads_other": roads[~roads["is_drivable"]],
+        "pilot_boundary": gpd.read_file(fp.PACK / "01_aoi" / "pilot_boundary.gpkg"),
+    }
+    sizes = {}
+    for name, gdf in layers.items():
+        assert gdf.crs.to_string() == fp.CRS, f"{name} must start in {fp.CRS}"
+        path = out_dir / f"{name}.geojson"
+        gdf.to_crs("EPSG:4326").to_file(path, driver="GeoJSON", COORDINATE_PRECISION=6)
+        (web_dir / path.name).write_bytes(path.read_bytes())  # copy next to the web page
+        sizes[path.name] = dict(features=len(gdf), mb=round(path.stat().st_size / 1e6, 2))
+    return sizes
+
+
 def main() -> None:
     LAYERS.mkdir(parents=True, exist_ok=True)
+    geojson_files = export_geojson()
     res = fp.detect_flood()
     t = res["transform"]
     cropland, _, _ = fp.read_raster("04_exposure/cropland_mask_2020.tif")
@@ -141,6 +169,8 @@ def main() -> None:
         landcover=pd.read_csv(fp.OUT / "flood_by_landcover.csv").to_dict("records"),
         sensitivity=pd.read_csv(fp.OUT / "sensitivity_drop_threshold.csv").to_dict("records"),
         inspector=inspector,
+        validation_report=json.loads((fp.OUT / "validation.json").read_text()),
+        geojson_files=geojson_files,
         worldcover_classes=fp.WORLDCOVER_CLASSES,
         dev=[dict(point_id=r.point_id, label=r.label, lat=r.lat, lon=r.lon) for r in dev.itertuples()],
         aoi=geojson(res["aoi"]),
@@ -149,6 +179,7 @@ def main() -> None:
     )
     (DOCS / "data.js").write_text("window.FLOOD_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n")
     sizes = {p.name: f"{p.stat().st_size / 1e6:.2f} MB" for p in sorted(LAYERS.iterdir())}
+    print("geojson:", geojson_files)
     print("layers:", sizes, "\ndata.js:", f"{(DOCS / 'data.js').stat().st_size / 1e6:.2f} MB")
 
 
