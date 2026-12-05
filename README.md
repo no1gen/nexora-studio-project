@@ -2,8 +2,13 @@
 
 Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and Exposed Assets**
 
-- **Team:** `TODO team name`
-- **Members and roles:** `TODO name - role` (one line per member)
+- **Team:** Nexore Studio
+- **Members and roles:**
+  - Muhammadali - team lead; method, pipeline code, repository
+  - Mahmud - web map and live demo
+  - Khayrulloh - validation: 36-point sample check and limitations
+  - Nizom - MVP video and presentation
+  - Bahadir - README, data sources, submission
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
 
 ## What this project does
