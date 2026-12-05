@@ -481,7 +481,7 @@ $('story').addEventListener('click', (e) => {
   const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
   if (p) { const m = prioMarkers[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
   const raw = e.target.closest('[data-raw]');
-  if (raw) { const on = raw.dataset.raw === '1'; state.sar = on ? 'change' : 'none'; state.base = on ? 'None' : 'Satellite'; applyMap(); const y = $('story').scrollTop; renderPanel(); $('story').scrollTop = y; }
+  if (raw) { const on = raw.dataset.raw === '1'; state.sar = on ? 'change' : 'none'; state.base = on ? 'None' : 'Satellite'; state.on = new Set(on ? ['aoi'] : STEPS[step].on); applyMap(); const y = $('story').scrollTop; renderPanel(); $('story').scrollTop = y; }
   if (v) { const m = valMarkers[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .7 }); m.openPopup(); }
 });
 document.querySelector('.lang').addEventListener('click', (e) => {
