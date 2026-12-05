@@ -35,7 +35,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, tr:focus-visible { o
 /* ---------- top navigation (both pages) ---------- */
 .nav { position: sticky; top: 0; z-index: 1200; display: flex; align-items: center; gap: 22px; height: 58px; padding: 0 clamp(16px, 4vw, 40px); background: rgba(250, 251, 252, 0.94); border-bottom: 1px solid var(--line); }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; text-decoration: none; }
-.logo svg { width: 24px; height: 24px; color: var(--accent); }
+.logo img { width: 26px; height: 26px; display: block; }
 .nav-tabs { display: flex; gap: 4px; }
 .nav-tabs a { white-space: nowrap; text-decoration: none; padding: 7px 13px; border-radius: 10px; color: var(--ink-2); font-size: 14.5px; font-weight: 500; transition: background .15s var(--ease), color .15s var(--ease); }
 .nav-tabs a:hover { color: var(--ink); background: var(--soft); }
