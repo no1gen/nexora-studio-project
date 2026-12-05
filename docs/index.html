@@ -37,7 +37,7 @@
   .ev .a, .ev .b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; line-height: 1.15; }
   .ev .a { top: 3px; color: var(--ink); font-weight: 600; } .ev .b { top: 37px; color: var(--ink-2); }
   .ev.breach i { background: var(--brand); width: 11px; height: 11px; margin-left: -5.5px; top: 23px; }
-  .ev.breach .a { color: var(--brand); }
+  .ev.breach .a, .ev.breach .b { color: var(--brand); } .ev.breach .b { font-weight: 600; }
   .ev.sar i { background: var(--water); }
   .meta { flex: none; text-align: right; color: var(--ink-2); font-size: 12px; line-height: 1.3; }
   .meta b { color: var(--ink); font-weight: 600; }
@@ -133,7 +133,7 @@
   @media (max-width: 720px) {
     html, body { height: auto; }
     body { display: block; }
-    #top { height: 56px; } #timeline { min-width: 0; } .ev .b { display: none; }
+    #top { height: 56px; } #timeline { min-width: 0; } .ev:not(.breach) .b { display: none; }
     #mapwrap { height: 60vh; } #left, #right { overflow: visible; } .pane { overflow: visible; }
     #cursor { display: none; }
   }
@@ -213,7 +213,7 @@ document.title = `${BRAND.name} · Sardoba flood impact analysis`;
 // ---------------------------------------------------------------- timeline
 // day 0 = 19 Apr 2020; breach = day 12
 [{ d: 0, a: '19 Apr', b: 'S2 ref. (and 4 May)', c: '' }, { d: 4, a: '23 Apr', b: 'S1A pre-event · T−8 d', c: 'sar' },
- { d: 12, a: '1 May · breach', b: 'T0', c: 'breach' }, { d: 15, a: '', b: '', c: '', t: 'Sentinel-2 reference image, 4 May 2020 (T+3 d)' }, { d: 16, a: '5 May', b: 'S1A post · T+4 d', c: 'sar' }]
+ { d: 12, a: '1 May', b: 'dam breach · T0', c: 'breach' }, { d: 15, a: '', b: '', c: '', t: 'Sentinel-2 reference image, 4 May 2020 (T+3 d)' }, { d: 16, a: '5 May', b: 'S1A post · T+4 d', c: 'sar' }]
   .forEach(e => { const n = document.createElement('div'); n.className = 'ev ' + e.c; n.style.left = (7 + e.d / 16 * 84) + '%';
     n.innerHTML = `<span class="a">${e.a}</span><i></i><span class="b">${e.b}</span>`; if (e.t) n.title = e.t; $('timeline').append(n); });
 
