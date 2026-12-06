@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirob · 3D view</title>
+<link rel="icon" type="image/svg+xml" href="brand/mirob-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="base.css?v=20">
+<style>
+  /* Tilted view of the same result: the mapped water is raised as a flat slab so it reads at a glance. */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; background: var(--night); color: var(--night-ink); overflow: hidden; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  #wrap { position: relative; flex: 1; min-height: 0; }
+  #map3d { position: absolute; inset: 0; background: #0a0d10; }
+  .ui { position: absolute; z-index: 5; background: rgba(18, 23, 29, .8); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--night-line); border-radius: 10px; }
+  #modes { top: 14px; left: 14px; display: flex; gap: 2px; padding: 4px; }
+  #modes button, .step button { background: none; border: 0; border-radius: 7px; padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--night-ink-2); transition: background .3s var(--ease), color .3s var(--ease); }
+  #modes button:hover { color: #fff; } #modes button.on { background: var(--accent); color: #fff; font-weight: 600; }
+  #card { left: 14px; bottom: 30px; width: min(380px, calc(100% - 28px)); padding: 16px 18px 14px; }
+  #card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #ff9d78; }
+  #card h1 { margin: 6px 0 6px; font-size: 22px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.15; }
+  #card p { margin: 0 0 12px; font-size: 13.5px; color: var(--night-ink-2); }
+  .step { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .step button { border: 1px solid var(--night-line); color: var(--night-ink); padding: 7px 13px; font-size: 13.5px; }
+  .step button:hover { background: rgba(255, 255, 255, .08); } .step button.go { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .step span { font-size: 12px; color: var(--night-ink-2); }
+  #legend { right: 14px; top: 14px; padding: 10px 13px; font-size: 12.5px; display: grid; grid-template-columns: auto 1fr; gap: 5px 9px; align-items: center; }
+  #legend i { width: 18px; height: 10px; border-radius: 2px; display: block; } #legend i.l { height: 3px; } #legend i.d { width: 11px; height: 11px; border-radius: 50%; }
+  #note { right: 14px; bottom: 30px; padding: 6px 11px; font-size: 11.5px; color: var(--night-ink-2); max-width: 300px; }
+  .pin3 { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; box-shadow: 0 0 0 5px rgba(210, 84, 42, .28), 0 2px 6px rgba(0, 0, 0, .6); cursor: pointer; transition: transform .3s var(--ease); }
+  .pin3.on { transform: scale(1.35); box-shadow: 0 0 0 9px rgba(210, 84, 42, .35), 0 2px 8px rgba(0, 0, 0, .7); }
+  .maplibregl-ctrl-attrib { background: rgba(12, 16, 20, .7) !important; color: #7c8793; font-size: 10.5px; } .maplibregl-ctrl-attrib a { color: #a9b4bf; }
+  @media (max-width: 760px) { #legend, #note { display: none; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="index.html"><img src="brand/mirob-mark.svg" alt="" width="26" height="26">Mirob</a>
+  <nav class="nav-tabs" aria-label="Main">
+    <a href="index.html">Overview</a>
+    <a href="dashboard.html">Flood map</a>
+    <a class="on" href="3d.html" aria-current="page">3D view</a>
+    <a href="field-sheet.html">Field sheet</a>
+  </nav>
+  <span class="nav-note mono">Sentinel-1 · 23 Apr → 5 May 2020</span>
+</header>
+
+<div id="wrap">
+  <div id="map3d"></div>
+  <div class="ui" id="modes" role="group" aria-label="Picture">
+    <button data-mode="flood" class="on">Flood</button>
+    <button data-mode="pre">Radar before</button>
+    <button data-mode="post">Radar after</button>
+  </div>
+  <div class="ui" id="legend">
+    <i style="background:#1e90ff"></i><span>New water</span>
+    <i class="l" style="background:#ff4842"></i><span>Roads in the water</span>
+    <i class="d" style="background:#d2542a"></i><span>Places to check first</span>
+  </div>
+  <div class="ui" id="card">
+    <div class="k mono" id="cardK">Overview</div>
+    <h1 id="cardT">The flood, seen from the south</h1>
+    <p id="cardP">Drag to move, right-drag to turn and tilt. Step through the places a field team should check first.</p>
+    <div class="step"><button id="prev">← Back</button><span class="mono" id="cardN"></span><button class="go" id="next">Start →</button></div>
+  </div>
+  <div class="ui mono" id="note">The raised height of the water is for display only. It is not water depth.</div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.FLOOD_DATA;
+  const [[s, w], [n, e]] = D.bounds;
+  const corners = [[w, n], [e, n], [e, s], [w, s]];
+  const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
+  const $ = (id) => document.getElementById(id);
+
+  const map = new maplibregl.Map({
+    container: 'map3d', maxPitch: 75, attributionControl: { compact: false },
+    style: { version: 8, sources: {
+      sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 17, attribution: 'Esri World Imagery · Contains modified Copernicus Sentinel data [2020] · OpenStreetMap contributors' },
+    }, layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#0a0d10' } },
+      // the satellite photo is shown grey and dim so the result stands out
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.6, 'raster-contrast': 0.15 } },
+    ] },
+    bounds: [[68.38, 40.44], [e, n]], pitch: 60, bearing: -18, fitBoundsOptions: { padding: 30 },
+  });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+  if (new URLSearchParams(location.search).has('debug')) window.__map3d = map;
+
+  map.on('load', () => {
+    // real radar pictures, laid flat on the ground (hidden until asked for)
+    for (const k of ['pre', 'post']) {
+      map.addSource(k, { type: 'image', url: `layers/sar_${k}_vv.webp`, coordinates: corners });
+      map.addLayer({ id: k, type: 'raster', source: k, layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 300 } });
+    }
+    map.addSource('aoi', { type: 'geojson', data: D.aoi });
+    map.addLayer({ id: 'aoi', type: 'line', source: 'aoi', paint: { 'line-color': '#fff', 'line-width': 1.6, 'line-dasharray': [3, 3], 'line-opacity': .8 } });
+    // the mapped water as a low slab; it rises once when the page opens
+    map.addSource('flood', { type: 'geojson', data: 'geojson/flood.geojson' });
+    map.addLayer({ id: 'flood', type: 'fill-extrusion', source: 'flood', paint: {
+      'fill-extrusion-color': '#1e90ff', 'fill-extrusion-opacity': 0.78, 'fill-extrusion-height': 0, 'fill-extrusion-base': 0,
+      'fill-extrusion-height-transition': { duration: 2200, delay: 300 }, 'fill-extrusion-vertical-gradient': true } });
+    map.addSource('roads', { type: 'geojson', data: D.exposed_roads });
+    map.addLayer({ id: 'roads', type: 'line', source: 'roads', layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#ff4842', 'line-width': ['case', ['get', 'is_drivable'], 3.5, 1.4], 'line-opacity': .95 } });
+    map.once('idle', () => map.setPaintProperty('flood', 'fill-extrusion-height', 32));
+  });
+
+  // ---------------------------------------------------------------- picture switch
+  $('modes').onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    const mode = b.dataset.mode;
+    document.querySelectorAll('#modes button').forEach((x) => x.classList.toggle('on', x === b));
+    for (const k of ['pre', 'post']) map.setLayoutProperty(k, 'visibility', k === mode ? 'visible' : 'none');
+    for (const k of ['flood', 'roads']) map.setLayoutProperty(k, 'visibility', mode === 'flood' ? 'visible' : 'none');
+  };
+
+  // ---------------------------------------------------------------- numbered places and the walk through them
+  const pins = D.priority.map((p, i) => {
+    const el = document.createElement('div'); el.className = 'pin3'; el.textContent = p.priority_rank;
+    el.onclick = () => show(i + 1);
+    new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map);
+    return el;
+  });
+  let at = 0, spin = null;                        // 0 = overview, 1..N = places
+  const stopSpin = () => { if (spin) cancelAnimationFrame(spin); spin = null; };
+  const startSpin = () => {                       // slow turn around the current place until the user touches the map
+    stopSpin();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const turn = () => { map.setBearing(map.getBearing() + 0.04); spin = requestAnimationFrame(turn); };
+    spin = requestAnimationFrame(turn);
+  };
+  ['mousedown', 'touchstart', 'wheel'].forEach((ev) => map.getCanvas().addEventListener(ev, stopSpin, { passive: true }));
+
+  function show(i) {
+    at = Math.max(0, Math.min(D.priority.length, i));
+    stopSpin();
+    pins.forEach((el, j) => el.classList.toggle('on', j === at - 1));
+    $('prev').style.visibility = at ? 'visible' : 'hidden';
+    $('next').textContent = at === 0 ? 'Start →' : at === D.priority.length ? 'Overview ↺' : 'Next →';
+    $('cardN').textContent = at ? `${at} / ${D.priority.length}` : '';
+    if (!at) {
+      $('cardK').textContent = 'Overview'; $('cardT').textContent = 'The flood, seen from the south';
+      $('cardP').textContent = 'Drag to move, right-drag to turn and tilt. Step through the places a field team should check first.';
+      map.fitBounds([[68.38, 40.44], [e, n]], { pitch: 60, bearing: -18, padding: 30, duration: 2600 });
+      return;
+    }
+    const p = D.priority[at - 1];
+    $('cardK').textContent = `Place ${p.priority_rank} · ${TYPE[p.asset_type] || p.asset_type}`;
+    $('cardT').textContent = p.priority_reason.split(';')[0];
+    $('cardP').textContent = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · confidence ${p.confidence}. Potentially exposed, not confirmed damage.`;
+    map.flyTo({ center: [p.lon, p.lat], zoom: 14.2, pitch: 64, bearing: -18 + at * 28, duration: 3200, essential: true });
+    map.once('moveend', startSpin);
+  }
+  $('next').onclick = () => show(at === D.priority.length ? 0 : at + 1);
+  $('prev').onclick = () => show(at - 1);
+  addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight') $('next').click(); if (ev.key === 'ArrowLeft') $('prev').click(); });
+  show(0);
+})();
+</script>
+</body>
+</html>
