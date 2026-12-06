@@ -4,8 +4,8 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 
 - **Team:** Nexora Studio
 - **Event:** Sardoba Dam breach, Syrdarya Region, Uzbekistan, 1 May 2020
-- **Live site (no install needed):** https://no1gen.github.io/sardoba-flood-impact/
-- **Flood map directly:** https://no1gen.github.io/sardoba-flood-impact/dashboard.html
+- **Live site (no install needed):** https://no1gen.github.io/nexora-studio-project/
+- **Flood map directly:** https://no1gen.github.io/nexora-studio-project/dashboard.html
 
 ### Team
 
@@ -136,13 +136,13 @@ Extra: `results.json` (the four numbers, their definitions, parameters, cross-ch
 
 ## How to run
 
-**To only look at the result, open the live site.** Nothing to install: https://no1gen.github.io/sardoba-flood-impact/
+**To only look at the result, open the live site.** Nothing to install: https://no1gen.github.io/nexora-studio-project/
 
 To reproduce everything from the raw data you need Python 3.11 or newer (tested with 3.12 on macOS) and about 500 MB of disk. The whole run takes a couple of minutes on an ordinary laptop.
 
 ```bash
-git clone --depth 1 https://github.com/no1gen/sardoba-flood-impact.git
-cd sardoba-flood-impact
+git clone --depth 1 https://github.com/no1gen/nexora-studio-project.git
+cd nexora-studio-project
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
