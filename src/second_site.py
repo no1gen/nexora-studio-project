@@ -34,7 +34,7 @@ import geopandas as gpd
 import numpy as np
 import rasterio
 from rasterio.control import GroundControlPoint
-from rasterio.transform import from_origin
+from rasterio.transform import GCPTransformer, from_origin
 from rasterio.warp import Resampling, reproject, transform_bounds
 from rasterio.windows import Window
 from scipy.interpolate import RegularGridInterpolator
@@ -85,8 +85,10 @@ def sigma0_db(item: dict, pol: str, token: str) -> np.ndarray:
             # the window of image rows/columns that covers the area, found from the tie points nearby
             close = [g for g in gcps if west - 0.15 <= g.x <= east + 0.15 and south - 0.15 <= g.y <= north + 0.15]
             assert len(close) >= 6, "the scene does not cover the area"
-            r0 = max(0, int(min(g.row for g in close))); r1 = min(src.height, int(max(g.row for g in close)) + 1)
-            c0 = max(0, int(min(g.col for g in close))); c1 = min(src.width, int(max(g.col for g in close)) + 1)
+            with GCPTransformer(gcps) as locate:      # image row/column of the four corners of the area
+                rr, cc = locate.rowcol([west, east, west, east], [south, south, north, north])
+            r0 = max(0, int(min(rr)) - 150); r1 = min(src.height, int(max(rr)) + 150)
+            c0 = max(0, int(min(cc)) - 150); c1 = min(src.width, int(max(cc)) + 150)
             dn = src.read(1, window=Window(c0, r0, c1 - c0, r1 - r0)).astype("float32")
 
     # calibration table: sigma0 = DN^2 / A^2, with A given on a sparse grid of lines and pixels
