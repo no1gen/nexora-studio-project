@@ -12,14 +12,14 @@ $('brandName').textContent = BRAND.name;
 document.title = 'Mirob · Flood map';
 
 // ---------------------------------------------------------------- map
-const map = L.map('map', { preferCanvas: true, zoomControl: false, maxZoom: 16, zoomSnap: 0.25 }).fitBounds(D.bounds, { padding: [10, 10] });
+const map = L.map('map', { preferCanvas: true, zoomControl: false, maxZoom: 18, zoomSnap: 0.25 }).fitBounds(D.bounds, { padding: [10, 10] });
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 ['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
 const bases = {
   // the same satellite photo, shown grey and dim so the result layers stand out (see .dim-tiles in style.css)
-  Dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, detectRetina: true, className: 'dim-tiles', attribution: 'Esri World Imagery' }),
-  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, detectRetina: true, attribution: 'Esri World Imagery' }),
+  Dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, maxNativeZoom: 17, className: 'dim-tiles', attribution: 'Esri World Imagery' }),
+  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, maxNativeZoom: 17, attribution: 'Esri World Imagery' }),
 };
 const BASE_NAME = { Dark: 'Dimmed', Satellite: 'Satellite' };
 // Result areas are drawn as vector shapes, so their edges stay sharp at any zoom.
