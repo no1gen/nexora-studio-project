@@ -17,6 +17,23 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 | Bahodir Toshtemirov | `Co-presenter` | `demo` `Q&A` `validation` |
 | Hayrullo Nurahmadov | `Presenter` | `MVP video` `presentation` `Q&A` |
 
+## New in version 2
+
+| Addition | What it gives | Where |
+|---|---|---|
+| **Confidence levels and ranges** | Every number now has a range. The flood map is unchanged (8,954.9 ha, confident level). Two lower levels are shown but never counted: *probable* (only one radar channel passes, 896.7 ha) and *weak signal* (both channels fell by 2 to 3 dB, 1,825.5 ha). Range of new water: 6,363.5 ha (stricter -4 dB rule) to 11,677.1 ha (all three levels). | `outputs/confidence_ranges.csv`, `outputs/flood_confidence.tif`, Overview tab |
+| **Route on dry roads** | For each priority place: the usual way from the largest town, and the way that uses only road pieces outside the mapped water, with the extra kilometres. The start pin can be dragged. | `src/access_routes.py`, `outputs/priority_access.csv`, Priorities tab |
+| **Three languages** | English, Russian, Uzbek, switch in the top bar. | `src/i18n_words.py`, `docs/i18n*.js` |
+| **Second site** | The same code run on another flood, built from open data only: Sindh, Pakistan, August 2022. Not validated (no reference points). | `src/second_site.py`, `src/run_site.py`, switch above the tabs |
+
+Rules we kept while adding these:
+
+- **No parameter was changed.** The confidence levels reuse settings that already existed before the 36-point check was read: the single-channel "unsure" zones and the -2 dB and -4 dB ends of the sensitivity sweep. They change how the result is reported, not the method.
+- Of the 5 missed validation points, 1 lies in the probable level, 1 in the weak-signal level and 3 show no radar sign of water. No dry reference point falls in a lower level. This is reported for information; it is not a second score.
+- **Routes are a planning hint.** The road map is current OpenStreetMap, not May 2020. A road inside mapped water is potentially exposed, not confirmed closed. Roads outside the pilot area are not in the data pack, so a real detour may exist that the graph cannot see. Field tracks and service roads are allowed and count double in the search (assumed half speed); 5 of the 13 places have no connected road within 1.5 km in the data.
+- **The second site is a transfer test, not a result.** Its radar images are calibrated to sigma0 by our script (the Sardoba pack is terrain-corrected gamma0), so the two "dark after" limits are recomputed for that scene with the same Otsu rule. Everything else is identical.
+- The Russian and Uzbek texts were machine-drafted and should be read by a native speaker before official use.
+
 ## What this project does
 
 *Mirob* is the Central Asian name for the person who distributes irrigation water and knows where it goes. This tool does the same job after a flood: it shows where the water went.

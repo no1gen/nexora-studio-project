@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
-import build_web  # noqa: E402  (must come after the path line above)
+import access_routes  # noqa: E402  (must come after the path line above)
+import build_web  # noqa: E402
 import flood_pipeline  # noqa: E402
 import load_data  # noqa: E402
 
@@ -33,6 +34,9 @@ def main() -> None:
 
     print("\n" + "=" * 70 + "\nSTEP 6 - web map layers\n" + "=" * 70)
     build_web.main()
+
+    print("\n" + "=" * 70 + "\nSTEP 7 - routes on dry roads to the priority places\n" + "=" * 70)
+    access_routes.main()
     print("\nDone. Results are in outputs/, the web map is docs/index.html.")
 
 
