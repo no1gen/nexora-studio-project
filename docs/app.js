@@ -193,7 +193,7 @@ $('ov').innerHTML = `<h2>What the flood reached</h2>
 
 const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
 $('prio').innerHTML = `<h2>Where to go first</h2>
-  <p><a class="chip" href="field-sheet.html">Printable field sheet</a></p>
+  <p><a class="chip" href="field-sheet.html${SITE ? '?site=' + SITE.key : ''}">Printable field sheet</a></p>
   ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div>${window.ROUTES ? `<span class="go" role="link" tabindex="0" data-route="${esc(p.location_id)}">Route on dry roads →</span>` : ''}</span></button>`).join('')}`;
 
 const n = (c) => D.validation.filter(v => v.category === c).length;

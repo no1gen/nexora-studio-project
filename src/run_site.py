@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import rasterio
 
+import access_routes
 import build_web
 import flood_pipeline as fp
 
@@ -104,6 +105,7 @@ def main() -> None:
     print(f"{len(prio)} places to check, {len(flood_polys)} flood patches -> {OUT}")
 
     build_web.main(WEB, site=dict(site, dates=dates))
+    access_routes.main(WEB)
 
 
 if __name__ == "__main__":

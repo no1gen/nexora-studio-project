@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import heapq
 import json
+from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
@@ -115,7 +116,8 @@ def route(graph: dict, came: dict, start: int, end: int) -> dict:
     return dict(km=total / 1000.0, track_km=rough / 1000.0, wet_km=wet / 1000.0)
 
 
-def main() -> None:
+def main(web_dir: Path | None = None) -> None:
+    web_dir = web_dir or fp.ROOT / "docs"
     res = fp.detect_flood()
     graph = build_graph()
     nodes, edges = graph["nodes"], graph["edges"]
@@ -183,14 +185,14 @@ def main() -> None:
     web = dict(nodes=[[round(float(la), 5), round(float(lo), 5)] for la, lo in zip(lat, lon)], edges=web_edges,
                start=dict(lat=round(s_lat, 5), lon=round(s_lon, 5), label="Largest town in the pilot area", built_up_ha=round(town_ha)),
                snap_limit_m=SNAP_LIMIT_M, rough_cost=ROUGH_COST, table=json.loads(table.to_json(orient="records")))
-    (fp.ROOT / "docs" / "routes.js").write_text("window.ROUTES = " + json.dumps(web, separators=(",", ":")) + ";\n")
+    (web_dir / "routes.js").write_text("window.ROUTES = " + json.dumps(web, separators=(",", ":")) + ";\n")
 
     km = lambda keep: sum(e[2] for e in edges if keep(e)) / 1000.0
     print(f"road graph: {len(nodes)} nodes, {len(edges)} edges; drivable {km(lambda e: not e[5]):.1f} km ({km(lambda e: not e[5] and e[3]):.2f} km in the water), "
           f"tracks and service roads {km(lambda e: e[5]):.1f} km ({km(lambda e: e[5] and e[3]):.2f} km in the water)")
     print(f"start: largest town ({town_ha:.0f} ha built-up) at {s_lat:.5f}, {s_lon:.5f}")
     print(table.to_string(index=False))
-    print(f"docs/routes.js: {(fp.ROOT / 'docs' / 'routes.js').stat().st_size / 1e6:.2f} MB")
+    print(f"docs/routes.js: {(web_dir / 'routes.js').stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

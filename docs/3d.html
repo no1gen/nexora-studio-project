@@ -58,7 +58,7 @@
     <a class="on" href="3d.html" aria-current="page">3D view</a>
     <a href="field-sheet.html">Field sheet</a>
   </nav>
-  <span class="nav-note mono">Sentinel-1 · 23 Apr → 5 May 2020</span>
+  <span class="nav-note mono" id="navNote">Sentinel-1 · 23 Apr → 5 May 2020</span>
 </header>
 
 <div id="wrap">
@@ -86,13 +86,17 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="data.js"></script>
+<script src="site.js?v=28"></script>
 <script>
 (function () {
   const D = window.FLOOD_DATA;
   const [[s, w], [n, e]] = D.bounds;
   const corners = [[w, n], [e, n], [e, s], [w, s]];
-  const HOME = [[68.38, 40.44], [e, n]];           // the north-east part, where most of the water is
+  const SITE = D.site, BASE = window.SITE_BASE || '';
+  const HOME = SITE ? [[w, s], [e, n]] : [[68.38, 40.44], [e, n]];   // Sardoba: the north-east part, where most of the water is
+  const dayOf = (iso) => new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const DAY = { pre: dayOf(D.run.dates.pre), post: dayOf(D.run.dates.post) };
+  if (SITE) document.getElementById('navNote').textContent = `Sentinel-1 · ${DAY.pre.replace(/ \d{4}$/, '')} → ${DAY.post}`;
   const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
   const S = Object.fromEntries(D.summary.map((r) => [r.metric, r.value]));
   const $ = (id) => document.getElementById(id);
@@ -126,13 +130,13 @@
   map.on('load', () => {
     // real radar pictures, laid flat on the ground
     for (const k of ['pre', 'post']) {
-      map.addSource(k, { type: 'image', url: `layers/sar_${k}_vv.webp`, coordinates: corners });
+      map.addSource(k, { type: 'image', url: `${BASE}layers/sar_${k}_vv.webp`, coordinates: corners });
       map.addLayer({ id: k, type: 'raster', source: k, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 2600, delay: 0 }, 'raster-fade-duration': 0 } });
     }
     map.addSource('aoi', { type: 'geojson', data: D.aoi });
     map.addLayer({ id: 'aoi', type: 'line', source: 'aoi', paint: { 'line-color': '#fff', 'line-width': 1.6, 'line-dasharray': [3, 3], 'line-opacity': .8 } });
     // the mapped water as a low slab
-    map.addSource('flood', { type: 'geojson', data: 'geojson/flood.geojson' });
+    map.addSource('flood', { type: 'geojson', data: BASE + 'geojson/flood.geojson' });
     map.addLayer({ id: 'flood', type: 'fill-extrusion', source: 'flood', paint: {
       'fill-extrusion-color': '#1e90ff', 'fill-extrusion-opacity': 0, 'fill-extrusion-height': 0, 'fill-extrusion-base': 0,
       'fill-extrusion-height-transition': { duration: 2400, delay: 200 }, 'fill-extrusion-opacity-transition': FADE, 'fill-extrusion-vertical-gradient': true } });
@@ -201,9 +205,9 @@
   const whole = (v) => Math.round(v).toLocaleString('en-US');
   const p1 = D.priority[0];
   const FILM = [
-    { ms: 5000, k: '23 April 2020', t: 'Eight days before the breach', p: 'Real Sentinel-1 radar. Rough, dry fields send the signal back and look bright.',
+    { ms: 5000, k: DAY.pre, t: SITE ? 'Before the flood' : 'Eight days before the breach', p: 'Real Sentinel-1 radar. Rough, dry fields send the signal back and look bright.',
       run: () => { scene({ pre: 1, post: 0, flood: 0, roads: 0 }); map.fitBounds(HOME, { pitch: 30, bearing: 0, padding: 20, duration: 2500 }); } },
-    { ms: 6000, k: '5 May 2020', t: 'Four days after the breach', p: 'Same satellite, same orbit. Smooth water reflects the radar away, so it turns dark.',
+    { ms: 6000, k: DAY.post, t: SITE ? 'After the flood' : 'Four days after the breach', p: 'Same satellite, same orbit. Smooth water reflects the radar away, so it turns dark.',
       run: () => { scene({ post: 1 }); map.easeTo({ bearing: -10, pitch: 38, duration: 5500 }); } },
     { ms: 6500, k: 'Detection', t: 'Keep only what turned dark', p: 'A place is marked when the signal lost at least half its power in both radar channels.',
       hud: ['new water', S.likely_newly_flooded_area, 'ha', 0],
@@ -261,8 +265,8 @@
 })();
 </script>
 <script>window.I18N = window.I18N || {};</script>
-<script src="i18n.ru.js?v=2"></script>
-<script src="i18n.uz.js?v=3"></script>
+<script src="i18n.ru.js?v=4"></script>
+<script src="i18n.uz.js?v=4"></script>
 <script src="i18n.js?v=3"></script>
 </body>
 </html>

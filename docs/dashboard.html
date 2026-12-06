@@ -62,16 +62,12 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-  // which flood to show: dashboard.html = Sardoba, dashboard.html?site=sindh = the second test site
-  window.SITE_BASE = new URLSearchParams(location.search).get("site") === "sindh" ? "sites/sindh/" : "";
-  document.write('<script src="' + window.SITE_BASE + 'data.js?v=23"><\/script>');
-  if (!window.SITE_BASE) document.write('<script src="routes.js?v=23"><\/script>');   // road graph, Sardoba only
-</script>
-<script src="app.js?v=27"></script>
+<script>window.SITE_WANTS_ROUTES = true;</script>
+<script src="site.js?v=28"></script>
+<script src="app.js?v=28"></script>
 <script>window.I18N = window.I18N || {};</script>
-<script src="i18n.ru.js?v=2"></script>
-<script src="i18n.uz.js?v=3"></script>
+<script src="i18n.ru.js?v=4"></script>
+<script src="i18n.uz.js?v=4"></script>
 <script src="i18n.js?v=3"></script>
 </body>
 </html>

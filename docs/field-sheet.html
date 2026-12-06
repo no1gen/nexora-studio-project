@@ -58,7 +58,7 @@
   <div class="top">
     <div>
       <h1>Field sheet: places to check first</h1>
-      <p>Sardoba dam breach, 1 May 2020 · water mapped from Sentinel-1 radar of 5 May 2020 · Mirob, Nexora Studio</p>
+      <p id="sub">Sardoba dam breach, 1 May 2020 · water mapped from Sentinel-1 radar of 5 May 2020 · Mirob, Nexora Studio</p>
     </div>
     <div class="tools">
       <button class="btn" onclick="print()">Print or save as PDF</button>
@@ -66,7 +66,7 @@
     </div>
   </div>
   <div class="facts" id="facts"></div>
-  <p class="warn"><b>Read before going.</b> These places are <b>potentially exposed</b> to water according to a satellite image taken four days after the breach. The image cannot confirm damage, depth or a closed road, and water may have moved since. Road lines come from today's OpenStreetMap, not from May 2020.</p>
+  <p class="warn" id="warn"><b>Read before going.</b> These places are <b>potentially exposed</b> to water according to a satellite image taken four days after the breach. The image cannot confirm damage, depth or a closed road, and water may have moved since. Road lines come from today's OpenStreetMap, not from May 2020.</p>
   <table>
     <thead><tr><th>#</th><th>What</th><th>Why it is listed</th><th>Coordinates (WGS 84)</th><th>Checked</th></tr></thead>
     <tbody id="rows"><tr><td colspan="5">Loading the list…</td></tr></tbody>
@@ -74,7 +74,7 @@
   <p class="foot">On a phone, tap the coordinates to open the place in a map app. Ranking uses road class and length inside the water, cropland area, and distance to settlements; the full rule is in the README of the repository. Contains modified Copernicus Sentinel data [2020].</p>
 </main>
 
-<script src="data.js"></script>
+<script src="site.js?v=28"></script>
 <script>
 (function () {
   const D = window.FLOOD_DATA; if (!D) return;
@@ -82,6 +82,11 @@
   const S = Object.fromEntries(D.summary.map((r) => [r.metric, r.value]));
   const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
   const whole = (v) => Math.round(v).toLocaleString('en-US');
+  if (D.site) {   // the second test site: its own heading and warning
+    const day = new Date(D.run.dates.post.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    document.getElementById('sub').textContent = `${D.site.name} · ${D.site.event} · water mapped from Sentinel-1 radar of ${day} · Mirob, Nexora Studio`;
+    document.getElementById('warn').innerHTML = '<b>Read before going.</b> These places are <b>potentially exposed</b> to water according to one satellite image. The image cannot confirm damage, depth or a closed road, and water may have moved since. Road lines come from today\'s OpenStreetMap, not from the flood date. <b>This site has no reference points, so the map is not validated.</b>';
+  }
   document.getElementById('facts').innerHTML = [
     [whole(S.likely_newly_flooded_area) + ' ha', 'new water'],
     [whole(S.potentially_exposed_cropland) + ' ha', 'cropland in the water'],
@@ -106,8 +111,8 @@
 })();
 </script>
 <script>window.I18N = window.I18N || {};</script>
-<script src="i18n.ru.js?v=2"></script>
-<script src="i18n.uz.js?v=3"></script>
+<script src="i18n.ru.js?v=4"></script>
+<script src="i18n.uz.js?v=4"></script>
 <script src="i18n.js?v=3"></script>
 </body>
 </html>
