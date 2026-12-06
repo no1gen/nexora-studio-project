@@ -106,3 +106,29 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; b
 /* same dark ground as the landing page sections; the panels stay white for projectors */
 body { background: var(--night); }
 .panel { border-color: transparent; box-shadow: none; }
+
+/* ---------- same dark look as the landing page ---------- */
+.tool { --card: #12171d; --ink: #eef2f5; --ink-2: #a9b4bf; --ink-3: #7c8793; --line: rgba(255, 255, 255, .12); --line-2: rgba(255, 255, 255, .3); --soft: rgba(255, 255, 255, .06); --accent-soft: rgba(194, 73, 31, .24); --accent-dark: #ff9d78; --surface: rgba(255, 255, 255, .12); }
+.tool .mono, .tool .nav-note { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; }
+.tool .mapui { background: rgba(18, 23, 29, .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); border: 1px solid var(--line); box-shadow: none; border-radius: 10px; }
+.tool #views button, .tool #baseSw button { border-radius: 7px; }
+#baseSw { top: 12px; right: 96px; display: flex; padding: 4px; gap: 2px; white-space: nowrap; }
+#baseSw button { background: none; border: 0; padding: 7px 11px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); transition: background .3s var(--ease), color .3s var(--ease); }
+#baseSw button:hover { color: var(--ink); } #baseSw button.on { background: var(--soft); color: var(--ink); font-weight: 600; }
+.tool #layersBtn { color: var(--ink); }
+.tool .pane > h2:first-child { font-size: 22px; font-weight: 300; letter-spacing: -0.02em; margin-bottom: 12px; }
+.tool h2 { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: #ff9d78; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; margin-top: 26px; }
+.tool .pane > h2:first-child { font-family: inherit; text-transform: none; color: var(--ink); }
+.tool .fig, .tool .cell, .tool .card, .tool .callout { border-radius: 8px; } .tool .place { border-radius: 8px; }
+.tool .fig .v { font-weight: 400; font-size: 28px; }
+.tool .leaflet-popup-content-wrapper, .tool .leaflet-popup-tip { background: #151b22; color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.tool .leaflet-popup-content-wrapper { border-radius: 10px; border: 1px solid var(--line); }
+.tool .leaflet-popup-content a { color: #ff9d78; } .tool .leaflet-container a.leaflet-popup-close-button { color: var(--ink-2); }
+.tool .leaflet-bar a { background: #151b22; color: var(--ink); border-color: var(--line); } .tool .leaflet-bar { border: 1px solid var(--line); }
+.tool .leaflet-control-attribution { background: rgba(12, 16, 20, .7); color: var(--ink-3); } .tool .leaflet-control-attribution a { color: var(--ink-2); }
+.tool .leaflet-control-scale-line { background: rgba(12, 16, 20, .7); color: var(--ink); border-color: var(--ink-2); }
+.tool .pin { box-shadow: 0 0 0 4px rgba(210, 84, 42, .28), 0 1px 4px rgba(0, 0, 0, .6); }
+.tool .chip { background: transparent; }
+@media (max-width: 980px) { #baseSw { top: 58px; right: 12px; } }
+
+.dim-tiles { filter: grayscale(1) brightness(.5) contrast(1.25); }

@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="base.css?v=12">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="base.css?v=17">
+<link rel="stylesheet" href="style.css?v=17">
 <script>if (self !== top) document.documentElement.classList.add("embed");</script>
 </head>
-<body>
+<body class="tool">
 <header class="nav">
   <a class="logo" href="index.html" title="About this project">
     <img src="brand/mirob-mark.svg" alt="" width="26" height="26">
@@ -25,18 +25,19 @@
     <a class="on" href="dashboard.html" aria-current="page">Flood map</a>
     <a href="field-sheet.html">Field sheet</a>
   </nav>
-  <span class="nav-note">Sardoba dam breach · 1 May 2020 · radar 23 Apr and 5 May</span>
+  <span class="nav-note mono">Sentinel-1 · 23 Apr → 5 May 2020</span>
 </header>
 
 <div class="stage">
   <main id="mapwrap" class="panel">
     <div id="map"></div>
     <div class="mapui" id="views" role="group" aria-label="Map view"></div>
+    <div class="mapui" id="baseSw" role="group" aria-label="Background"></div>
     <button class="mapui" id="layersBtn" aria-expanded="false" aria-controls="layersBox">Layers</button>
     <div class="mapui" id="layersBox" hidden></div>
     <div class="mapui" id="tour" hidden></div>
     <div class="mapui" id="legend"></div>
-    <div class="mapui" id="hint">Click the map to check any point</div>
+    <div class="mapui" id="hint">Click any point to see why</div>
     <div id="swipe"></div>
     <div class="side" id="sideL" style="left:12px">Before · 23 Apr 2020</div>
     <div class="side" id="sideR" style="right:12px">After · 5 May 2020</div>
@@ -47,7 +48,7 @@
       <button data-tab="ov" class="on">Overview</button>
       <button data-tab="prio">Priorities</button>
       <button data-tab="val">Accuracy</button>
-      <button data-tab="mth">How it works</button>
+      <button data-tab="mth">Method</button>
     </div>
     <div class="pane on" id="ov"></div>
     <div class="pane" id="prio"></div>
@@ -58,6 +59,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

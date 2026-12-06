@@ -12,13 +12,26 @@ $('brandName').textContent = BRAND.name;
 document.title = 'Mirob · Flood map';
 
 // ---------------------------------------------------------------- map
-const map = L.map('map', { preferCanvas: true, zoomControl: false }).fitBounds(D.bounds, { padding: [10, 10] });
+const map = L.map('map', { preferCanvas: true, zoomControl: false, maxZoom: 16, zoomSnap: 0.25 }).fitBounds(D.bounds, { padding: [10, 10] });
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 ['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
 const bases = {
-  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, attribution: 'Esri World Imagery' }),
-  Streets: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { pane: 'base', maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }),
+  // the same satellite photo, shown grey and dim so the result layers stand out (see .dim-tiles in style.css)
+  Dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, detectRetina: true, className: 'dim-tiles', attribution: 'Esri World Imagery' }),
+  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, detectRetina: true, attribution: 'Esri World Imagery' }),
+};
+const BASE_NAME = { Dark: 'Dimmed', Satellite: 'Satellite' };
+// Result areas are drawn as vector shapes, so their edges stay sharp at any zoom.
+// The small picture of the same mask is shown first and replaced when the shapes have loaded.
+const sharp = (png, opacity, file, style) => {
+  const group = L.layerGroup([L.imageOverlay('layers/' + png, D.bounds, { pane: 'mask', opacity, interactive: false })]);
+  let asked = false;
+  group.on('add', () => {
+    if (asked) return; asked = true;
+    fetch('geojson/' + file).then(r => r.json()).then(g => { group.clearLayers(); group.addLayer(L.geoJSON(g, { pane: 'mask', interactive: false, style })); }).catch(() => {});
+  });
+  return group;
 };
 const img = (file, opacity, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
 const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar') };
@@ -30,21 +43,21 @@ const roadLayer = (drivable) => L.geoJSON(D.exposed_roads, { pane: 'vec', bubbli
   style: { color: css('--road'), weight: drivable ? 4 : 2, opacity: 1, dashArray: drivable ? null : '3 5' },
   onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)} road</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside the water<br><span class="muted">${drivable ? 'Drivable' : 'Not a drivable class'} · estimate, road map is current, not 2020</span>`) });
 const LAY = {
-  flood: { name: 'New water', sw: '--water', on: true, layer: img('flood.png', 0.75) },
-  crop: { name: 'Cropland in the water', sw: '--crop', on: false, layer: img('cropland_exposed.png', 0.9) },
+  flood: { name: 'New water', sw: '--water', on: true, layer: sharp('flood.png', 0.75, 'flood.geojson', { color: '#8cc8ff', weight: 0.7, opacity: 0.9, fillColor: css('--water'), fillOpacity: 0.7 }) },
+  crop: { name: 'Cropland in the water', sw: '--crop', on: false, layer: sharp('cropland_exposed.png', 0.9, 'flooded_cropland.geojson', { stroke: false, fillColor: css('--crop'), fillOpacity: 0.85 }) },
   roadsDrv: { name: 'Drivable roads in the water', sw: '--road', cls: 'line', on: true, layer: roadLayer(true) },
-  roadsOther: { name: 'Other roads in the water (tracks, paths)', sw: '', cls: 'dash', on: true, layer: roadLayer(false) },
+  roadsOther: { name: 'Tracks and paths in the water', sw: '', cls: 'dash', on: true, layer: roadLayer(false) },
   prio: { name: 'Places to check first', sw: '--brand', cls: 'dot', on: true, layer: L.layerGroup(D.priority.map(p => (prioM[p.location_id] = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin">${p.priority_rank}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
       .bindPopup(`<b>#${p.priority_rank} · ${esc(p.asset_type.replace('_', ' '))}</b><br>${esc(p.priority_reason)}<br><span class="muted">Confidence: ${esc(p.confidence)} · ${esc(p.location_id)} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span><br><a href="https://www.google.com/maps?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Open in a phone map ↗</a>`)))) },
-  perm: { name: 'Water that was already there', sw: '--perm', on: true, layer: img('permanent_water.png', 0.9) },
+  perm: { name: 'Older water', sw: '--perm', on: true, layer: img('permanent_water.png', 0.9) },
   aoi: { name: 'Study area', sw: '', cls: 'aoi', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2.2, fill: false, dashArray: '7 6' } }) },
   val: { name: '36 check points', sw: '--tp', cls: 'dot', on: false, more: true, layer: L.layerGroup(D.validation.map(v => (valM[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 8, color: '#fff', weight: 2, fillColor: css(CAT[v.category][1]), fillOpacity: 1 })
       .bindPopup(`<b>${esc(v.point_id)}</b> · ${CAT[v.category][0]}<br>Reference: <b>${esc(v.suggested_label.replace('_', '-'))}</b> · Our map: <b>${esc(v.model_output.replace('_', '-'))}</b><br><span class="muted">Signal change VV ${v.d_vv_db} dB · VH ${v.d_vh_db} dB</span>`)))) },
-  unc: { name: 'Unsure zones (not counted)', sw: '--unc', on: false, more: true, layer: img('uncertain.png', 0.9) },
+  unc: { name: 'Unsure zones', sw: '--unc', on: false, more: true, layer: img('uncertain.png', 0.9) },
   roadsAll: { name: 'Main road network', sw: '--ink-2', cls: 'line', on: false, more: true, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
 };
 const VIEWS = { flood: 'Flood map', pre: 'Before', post: 'After', swipe: 'Compare' };
-const state = { view: 'flood', base: 'Satellite' };
+const state = { view: 'flood', base: 'Dark' };
 const sw = (k) => `<span class="sw ${LAY[k].cls || ''}" style="background:var(${LAY[k].sw || '--ink'})"></span>`;
 
 // drag handle that splits the before and after images
@@ -78,16 +91,18 @@ function apply() {
   Object.entries(LAY).forEach(([k, o]) => (o.on && (!radar || k === 'aoi')) ? o.layer.addTo(map) : map.removeLayer(o.layer));
   $('views').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button data-view="${k}" class="${k === state.view ? 'on' : ''}">${v}</button>`).join('');
   const chk = (k) => `<label><input type="checkbox" data-layer="${k}" ${LAY[k].on ? 'checked' : ''}>${sw(k)}<span>${LAY[k].name}</span></label>`;
-  $('layersBox').innerHTML = `<h3>On the flood map</h3>${Object.keys(LAY).filter(k => !LAY[k].more).map(chk).join('')}
+  $('layersBox').innerHTML = `<h3>Layers</h3>${Object.keys(LAY).filter(k => !LAY[k].more).map(chk).join('')}
     <h3>More</h3>${Object.keys(LAY).filter(k => LAY[k].more).map(chk).join('')}
-    <h3>Background</h3>${Object.keys(bases).map(k => `<label><input type="radio" name="base" data-base="${k}" ${k === state.base ? 'checked' : ''}><span>${k === 'Satellite' ? 'Satellite photo' : 'Street map'}</span></label>`).join('')}`;
+    <h3>Background</h3>${Object.keys(bases).map(k => `<label><input type="radio" name="base" data-base="${k}" ${k === state.base ? 'checked' : ''}><span>${BASE_NAME[k]}</span></label>`).join('')}`;
+  $('baseSw').innerHTML = Object.keys(bases).map(k => `<button data-base="${k}" class="${k === state.base ? 'on' : ''}">${BASE_NAME[k]}</button>`).join('');
   let lg = '';
-  if (radar) lg = `<span class="sw grad"></span><span>Radar: dark = smooth water, bright = rough land</span>${sw('aoi')}<span>${LAY.aoi.name}</span>`;
+  if (radar) lg = `<span class="sw grad"></span><span>Dark = water, bright = land</span>${sw('aoi')}<span>${LAY.aoi.name}</span>`;
   else { Object.entries(LAY).forEach(([k, o]) => { if (o.on && k !== 'val') lg += `${sw(k)}<span>${o.name}</span>`; });
     if (LAY.val.on) Object.values(CAT).forEach(([n, c]) => lg += `<span class="sw dot" style="background:var(${c})"></span><span>${n}</span>`); }
   $('legend').innerHTML = lg;
 }
 $('views').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.view; map.closePopup(); apply(); };
+$('baseSw').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.base = b.dataset.base; state.view = 'flood'; apply(); };
 $('layersBtn').onclick = () => { const box = $('layersBox'); box.hidden = !box.hidden; $('layersBtn').setAttribute('aria-expanded', String(!box.hidden)); };
 $('layersBox').onchange = (e) => { const t = e.target; if (t.dataset.layer) LAY[t.dataset.layer].on = t.checked; if (t.dataset.base) state.base = t.dataset.base; if (state.view !== 'flood') state.view = 'flood'; apply(); };
 document.querySelectorAll('.mapui').forEach(n => { L.DomEvent.disableClickPropagation(n); L.DomEvent.disableScrollPropagation(n); });
@@ -150,35 +165,27 @@ const FIG = [
 ];
 const rdRows = D.roads_by_class.filter(r => r.exposed_km >= 0.05).map(r => [esc(r.highway.replace('_', ' ')), r.is_drivable ? '' : 'not drivable', r.exposed_km, `${r.exposed_km.toFixed(1)} km`]);
 const lcRows = D.landcover.filter(r => r.flooded_ha >= 5).map(r => [esc(r.name), '', r.flooded_ha, `${fmt(r.flooded_ha)} ha`]);
-$('ov').innerHTML = `<h2>What the flood reached</h2><p class="muted">Inside the study area, four days after the breach.</p>
+$('ov').innerHTML = `<h2>What the flood reached</h2>
   <div class="figs">${FIG.map(([l, sub, v, u, d, est]) => `<div class="fig"><div class="v num">${fmt(v, d)}<span>${u}</span></div><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small></div></div>`).join('')}</div>
-  <div class="callout">These are areas and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage, a closed road, or people in danger. Road figures are estimates because the road map is from today, not May 2020.</div>
-  <h2>Sample check on 36 reference points</h2><p class="muted">How our map answered at points with a known answer.</p>
-  <div class="cards">${[['correctly_detected_flooding', 'water found', '--tp'], ['missed_flooding', 'water missed', '--fn'], ['false_positives', 'false alarms', '--fp'], ['correctly_non_flooded', 'dry, correct', '--ink'], ['uncertain_cases', 'reference unsure', '--ink-2']]
-    .map(([k, label, col]) => `<div class="card"><b style="color:var(${col})">${V.categories[k]}</b><span>${label}</span></div>`).join('')}</div>
-  <p class="muted" style="margin-top:8px">A check of these 36 points only, not an accuracy score for the whole map. See the Accuracy tab.</p>
-  <h2>Roads in the water, by road type</h2>${bars(rdRows, rdRows[0][2], (sub) => sub ? 'var(--line-2)' : 'var(--road)')}
-  <h2>New water, by land type</h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}
-  <h2>Download the layers</h2><p class="muted">GeoJSON in EPSG:4326 for web maps and GIS. All measurements were made in EPSG:32642.</p>
-  <ul class="files">${Object.entries(D.geojson_files).map(([f, i]) => `<li><a href="geojson/${esc(f)}" download>${esc(f)}</a><small>${fmt(i.features)} features · ${i.mb} MB</small></li>`).join('')}</ul>`;
+  <div class="callout"><b>Potentially exposed</b>, not confirmed damage. Road figures are estimates: the road map is current, not from May 2020.</div>
+  <h2>Roads in the water</h2>${bars(rdRows, rdRows[0][2], (sub) => sub ? 'var(--line-2)' : 'var(--road)')}
+  <h2>New water by land type</h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}
+  <h2>Download</h2>
+  <ul class="files">${Object.entries(D.geojson_files).map(([f, i]) => `<li><a href="geojson/${esc(f)}" download>${esc(f)}</a><small>${i.mb} MB</small></li>`).join('')}</ul>`;
 
 const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
-$('prio').innerHTML = `<h2>Where to go first</h2><p class="muted">${D.priority.length} places ranked for field checks. Click one to see it on the map.</p>
-  <p><a class="chip" href="field-sheet.html">Printable field sheet with coordinates</a></p>
-  ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div><div class="d">Confidence: ${esc(p.confidence)}</div></span></button>`).join('')}`;
+$('prio').innerHTML = `<h2>Where to go first</h2>
+  <p><a class="chip" href="field-sheet.html">Printable field sheet</a></p>
+  ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div></span></button>`).join('')}`;
 
 const n = (c) => D.validation.filter(v => v.category === c).length;
-$('val').innerHTML = `<h2>How well does the map match reality?</h2>
-  <p class="muted">The organisers gave 36 points where a second satellite (Sentinel-2, optical) shows whether there was water. We compared them with our map.</p>
+$('val').innerHTML = `<h2>Checked against 36 reference points</h2>
   <div class="matrix"><span></span><span class="h">Our map: water</span><span class="h">Our map: dry</span>
     <span class="rh">Really water</span><div class="cell"><b style="color:var(--tp)">${n('correctly_detected_flooding')}</b><span>found</span></div><div class="cell"><b style="color:var(--fn)">${n('missed_flooding')}</b><span>missed</span></div>
     <span class="rh">Really dry</span><div class="cell"><b style="color:var(--fp)">${n('false_positives')}</b><span>false alarms</span></div><div class="cell"><b>${n('correctly_non_flooded')}</b><span>correct</span></div></div>
-  <p>${n('uncertain_cases')} more points are marked "uncertain" in the reference itself, so they are reported separately. Total: ${D.validation.length}.</p>
-  <p><b>No false alarms and ${n('missed_flooding')} misses:</b> the map is cautious. It is more likely to under-report water than to over-report it.</p>
-  <h2>Scores on the 28 labelled points</h2>
+  <p class="muted">${n('uncertain_cases')} more points are unsure in the reference itself.</p>
   <div class="scores">${[['accuracy', 'accuracy'], ['precision', 'precision'], ['recall', 'recall'], ['f1', 'F1']].map(([k, label]) => `<div class="card"><b>${V.sample_scores_on_labelled_points[k].toFixed(2)}</b><span>${label}</span></div>`).join('')}</div>
-  <p class="muted">Precision: of the points we called water, how many were. Recall: of the real water points, how many we found. Sample only.</p>
-  <div class="callout">This is a check of 36 points, not an accuracy score for the whole map. The detection settings were chosen on 10 separate training points; nothing was adjusted to these 36. The reference image is from 4 May and the radar from 5 May, so some water may have drained in between.</div>
+  <div class="callout">A check of 36 points, <b>not an accuracy score for the whole map</b>. Settings were chosen on 10 separate training points; nothing was adjusted to these 36.</div>
   <h2>Every point</h2><table><tr><th>Point</th><th>Reference</th><th>Our map</th></tr>
   ${D.validation.map(v => `<tr class="row" tabindex="0" data-val="${esc(v.point_id)}"><td><span class="dotc" style="background:var(${CAT[v.category][1]})"></span>${esc(v.point_id)}</td><td>${esc(v.suggested_label.replace('_', '-'))}</td><td>${esc(v.model_output.replace('_', '-'))}</td></tr>`).join('')}</table>`;
 
@@ -235,4 +242,4 @@ function showTour() {
 function endTour() { $('tour').hidden = true; state.view = 'flood'; apply(); openTab('ov'); try { localStorage.setItem('tourDone', '1'); } catch (e) {} }
 $('tour').onclick = (e) => { const a = e.target.closest('[data-tour]'); if (!a) return; if (a.dataset.tour === 'next') { tourStep += 1; showTour(); } else endTour(); };
 let tourDone = false; try { tourDone = localStorage.getItem('tourDone') === '1'; } catch (e) {}
-if (!tourDone && !hash && matchMedia('(min-width: 981px)').matches) showTour();
+// the tour no longer opens by itself; the map explains itself with the legend and the tabs
