@@ -131,4 +131,4 @@ body { background: var(--night); }
 .tool .chip { background: transparent; }
 @media (max-width: 980px) { #baseSw { top: 58px; right: 12px; } }
 
-.dim-tiles { filter: grayscale(1) brightness(.5) contrast(1.25); }
+.dim-tiles { filter: grayscale(.85) brightness(.62) contrast(1.2); }

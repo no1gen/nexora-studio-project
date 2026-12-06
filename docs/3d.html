@@ -82,13 +82,13 @@
   const $ = (id) => document.getElementById(id);
 
   const map = new maplibregl.Map({
-    container: 'map3d', maxPitch: 75, attributionControl: { compact: false },
+    container: 'map3d', maxPitch: 75, pixelRatio: Math.min(devicePixelRatio, 2), maxTileCacheSize: 400, attributionControl: { compact: false },
     style: { version: 8, sources: {
-      sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 17, attribution: 'Esri World Imagery · Contains modified Copernicus Sentinel data [2020] · OpenStreetMap contributors' },
+      sat: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: devicePixelRatio > 1 ? 128 : 256, maxzoom: 17, attribution: 'Esri World Imagery · Contains modified Copernicus Sentinel data [2020] · OpenStreetMap contributors' },
     }, layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': '#0a0d10' } },
-      // the satellite photo is shown grey and dim so the result stands out
-      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.6, 'raster-contrast': 0.15 } },
+      // the satellite photo, slightly toned down so the result stands out
+      { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.25, 'raster-brightness-max': 0.82, 'raster-contrast': 0.12, 'raster-resampling': 'linear' } },
     ] },
     bounds: [[68.38, 40.44], [e, n]], pitch: 60, bearing: -18, fitBoundsOptions: { padding: 30 },
   });

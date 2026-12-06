@@ -16,10 +16,12 @@ const map = L.map('map', { preferCanvas: true, zoomControl: false, maxZoom: 18, 
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 ['base', 'sar', 'mask', 'vec', 'pts'].forEach((p, i) => { map.createPane(p).style.zIndex = 200 + i * 50; });
+// On high-density screens ask for tiles one level deeper and draw them at half size, so the photo stays sharp.
+const HD = devicePixelRatio > 1 ? { tileSize: 128, zoomOffset: 1, maxNativeZoom: 16 } : { maxNativeZoom: 17 };
 const bases = {
   // the same satellite photo, shown grey and dim so the result layers stand out (see .dim-tiles in style.css)
-  Dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, maxNativeZoom: 17, className: 'dim-tiles', attribution: 'Esri World Imagery' }),
-  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, maxNativeZoom: 17, attribution: 'Esri World Imagery' }),
+  Dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, ...HD, className: 'dim-tiles', attribution: 'Esri World Imagery' }),
+  Satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { pane: 'base', maxZoom: 18, ...HD, attribution: 'Esri World Imagery' }),
 };
 const BASE_NAME = { Dark: 'Dimmed', Satellite: 'Satellite' };
 // Result areas are drawn as vector shapes, so their edges stay sharp at any zoom.
@@ -57,7 +59,7 @@ const LAY = {
   roadsAll: { name: 'Main road network', sw: '--ink-2', cls: 'line', on: false, more: true, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
 };
 const VIEWS = { flood: 'Flood map', pre: 'Before', post: 'After', swipe: 'Compare' };
-const state = { view: 'flood', base: 'Dark' };
+const state = { view: 'flood', base: 'Satellite' };
 const sw = (k) => `<span class="sw ${LAY[k].cls || ''}" style="background:var(${LAY[k].sw || '--ink'})"></span>`;
 
 // drag handle that splits the before and after images
