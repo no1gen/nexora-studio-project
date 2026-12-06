@@ -13,6 +13,8 @@
   const NUM = /[−-]?\d[\d,.]*\d|[−-]?\d/g;                       // a number, with thousands commas or a decimal point
   const squeeze = (s) => s.replace(/\s+/g, ' ').trim();
   const dict = (window.I18N || {})[lang] || {};
+  const rules = ((window.I18N_RULES || {})[lang] || []).map(([re, to]) => [new RegExp(re), to]);
+  const missed = window.I18N_MISSED = new Set();                    // phrases with no translation (for checking)
   const seen = window.I18N_SEEN = new Set();                        // every English phrase met (used to build the lists)
 
   function translate(text) {
@@ -22,9 +24,9 @@
     let out = dict[key];
     if (out == null) {
       const nums = key.match(NUM) || [], general = dict[key.replace(NUM, '#')];
-      if (general == null || !nums.length) return null;
-      let i = 0;
-      out = general.replace(/#(\d)?/g, (m, n) => nums[n ? n - 1 : i++] ?? m);
+      if (general != null && nums.length) { let i = 0; out = general.replace(/(#)?#(\d)?/g, (m, hash, n) => (hash || '') + (nums[n ? n - 1 : i++] ?? '')); }   // "##" = a literal # before a number
+      else { const rule = rules.find(([re]) => re.test(key)); if (rule) out = key.replace(rule[0], rule[1]); }
+      if (out == null) { if (lang !== 'en') missed.add(key); return null; }
     }
     return text.replace(/^(\s*)[\s\S]*?(\s*)$/, (m, a, b) => a + out + b);
   }

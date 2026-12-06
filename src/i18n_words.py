@@ -133,12 +133,12 @@ W = {
     "Contiguous flooded cropland block of # ha (ESA WorldCover # class #)": ("Сплошной массив затопленной пашни # га (ESA WorldCover #, класс #)", "Suv bosgan yaxlit ekin maydoni # ga (ESA WorldCover #, # sinf)"),
     "Settlement edge: # ha built-up within # m of flood, # ha inside footprint (WorldCover class #)":
         ("Край посёлка: # га застройки в пределах # м от воды, # га внутри контура затопления (WorldCover, класс #)",
-         "Aholi punkti cheti: suvdan # m masofada # ga qurilish hududi, # ga toshqin konturi ichida (WorldCover, # sinf)"),
+         "Aholi punkti cheti: suvdan #2 m masofada #1 ga qurilish hududi, #3 ga toshqin konturi ichida (WorldCover, #4 sinf)"),
     "Uncertain zone of # ha: only one polarisation (VV or VH) passes the flood rule; possible wet irrigated soil or flooded vegetation":
         ("Неуверенная зона # га: правило затопления проходит только одна поляризация (VV или VH); возможно, мокрая политая почва или затопленная растительность",
          "# ga noaniq hudud: toshqin qoidasidan faqat bitta qutblanish (VV yoki VH) oʻtadi; sugʻorilgan nam tuproq yoki suv bosgan oʻsimlik boʻlishi mumkin"),
     "Route on dry roads →": ("Маршрут по сухим дорогам →", "Quruq yoʻllar boʻylab marshrut →"),
-    "Driving to ##": ("Как доехать до ##", "## ga qanday borish"),
+    "Driving to ##": ("Как доехать до ##", "##-joyga qanday borish"),
     "Dry route: # km": ("Сухой маршрут: # км", "Quruq marshrut: # km"),
     ", # km longer than the usual way (# km, of which # km is in mapped water). # km of the dry route is on field tracks.":
         (", на # км длиннее обычного пути (# км, из них # км в воде по карте). # км сухого маршрута идёт по полевым дорогам.",
@@ -207,7 +207,7 @@ W = {
     "How much the result depends on step #": ("Насколько результат зависит от шага #", "Natija #-qadamga qanchalik bogʻliq"),
     "Flooded area for different thresholds. # dB is the strictest value that still finds # of # flooded training points.":
         ("Площадь затопления при разных порогах. # дБ — самое строгое значение, которое ещё находит # из # затопленных учебных точек.",
-         "Turli chegaralardagi toshqin maydoni. # dB — suv bosgan # ta oʻquv nuqtasidan #2 tasini hali topadigan eng qatʼiy qiymat."),
+         "Turli chegaralardagi toshqin maydoni. #1 dB — suv bosgan #3 ta oʻquv nuqtasidan #2 tasini hali topadigan eng qatʼiy qiymat."),
     "Flooded area for different thresholds.": ("Площадь затопления при разных порогах.", "Turli chegaralardagi toshqin maydoni."),
     "used": ("использовано", "ishlatilgan"),
     "Where it can be wrong": ("Где карта может ошибаться", "Xarita qayerda xato qilishi mumkin"),
