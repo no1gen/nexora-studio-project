@@ -252,6 +252,41 @@ W = {
     "That is Mirob": ("Это Mirob", "Bu — Mirob"),
     "Now try it yourself: click any point, open a place, or switch the language at the top.": ("Теперь попробуйте сами: нажмите на любую точку, откройте место или смените язык вверху.", "Endi oʻzingiz sinab koʻring: istalgan nuqtani bosing, joyni oching yoki yuqorida tilni almashtiring."),
     "Play again": ("Ещё раз", "Yana bir bor"), "Explore": ("Смотреть самому", "Oʻzim koʻraman"),
+
+    # ---- 3D page: places and the 30-second story
+    "# places to check first": ("# мест для первой проверки", "Birinchi tekshiriladigan # ta joy"),
+    "#, # · confidence high. Potentially exposed, not confirmed damage.": ("#, # · уверенность высокая. Потенциально затронуто, ущерб не подтверждён.", "#, # · ishonch yuqori. Xavf ostida boʻlishi mumkin, zarar tasdiqlanmagan."),
+    "#, # · confidence medium. Potentially exposed, not confirmed damage.": ("#, # · уверенность средняя. Потенциально затронуто, ущерб не подтверждён.", "#, # · ishonch oʻrta. Xavf ostida boʻlishi mumkin, zarar tasdiqlanmagan."),
+    "#, # · confidence uncertain. Potentially exposed, not confirmed damage.": ("#, # · неуверенно. Потенциально затронуто, ущерб не подтверждён.", "#, # · noaniq. Xavf ostida boʻlishi mumkin, zarar tasdiqlanmagan."),
+    "Place # · Road": ("Место # · Дорога", "#-joy · Yoʻl"), "Place # · Cropland": ("Место # · Пашня", "#-joy · Ekin maydoni"),
+    "Place # · Settlement at the water edge": ("Место # · Посёлок у кромки воды", "#-joy · Suv chetidagi aholi punkti"), "Place # · Unsure zone": ("Место # · Неуверенная зона", "#-joy · Noaniq hudud"),
+    "Next →": ("Далее →", "Keyingi →"), "Overview ↺": ("Обзор ↺", "Umumiy ↺"), "Flood": ("Вода", "Toshqin"),
+    "Detection": ("Обнаружение", "Aniqlash"), "Exposure": ("Что затронуто", "Taʼsir ostida"), "Roads": ("Дороги", "Yoʻllar"),
+    "A place is marked when the signal lost at least half its power in both radar channels.": ("Место отмечается, когда сигнал потерял не меньше половины мощности в обоих каналах радара.", "Signal radarning ikkala kanalida quvvatining kamida yarmini yoʻqotgan joy belgilanadi."),
+    "Only the part of each road inside the water is counted. The road map is current, so this is an estimate.": ("Считается только часть каждой дороги внутри воды. Карта дорог современная, поэтому это оценка.", "Har bir yoʻlning faqat suv ichidagi qismi hisoblanadi. Yoʻl xaritasi hozirgi, shuning uchun bu taxminiy."),
+    "Ranked by what is at stake. Each has a reason and coordinates on the field sheet.": ("Ранжированы по важности. У каждого причина и координаты в листе для выезда.", "Ahamiyati boʻyicha tartiblangan. Har birining sababi va koordinatalari dala varaqasida."),
+    "Real Sentinel# radar. Rough, dry fields send the signal back and look bright.": ("Настоящий радар Sentinel#. Неровные сухие поля отражают сигнал обратно и выглядят светлыми.", "Haqiqiy Sentinel# radari. Notekis quruq dalalar signalni qaytaradi va yorugʻ koʻrinadi."),
+    "Same satellite, same orbit. Smooth water reflects the radar away, so it turns dark.": ("Тот же спутник, та же орбита. Гладкая вода отражает сигнал в сторону, поэтому темнеет.", "Oʻsha sunʼiy yoʻldosh, oʻsha orbita. Silliq suv signalni chetga qaytaradi, shuning uchun qorayadi."),
+    "Roads cut at the water edge": ("Дороги обрезаны по кромке воды", "Yoʻllar suv chetidan kesilgan"),
+    "The radar is put away. The water is laid over a cropland map of the same area.": ("Радар убран. Вода наложена на карту пашни того же района.", "Radar olib qoʻyildi. Suv oʻsha hududning ekin maydonlari xaritasi ustiga qoʻyildi."),
+    "What is inside the water": ("Что внутри воды", "Suv ichida nima bor"), "drivable roads in the water": ("проезжие дороги в воде", "suv ostidagi avtomobil yoʻllari"),
+    "Uncertain zone of # ha: only one polarisation (VV or VH) passes the flood rule": ("Неуверенная зона # га: правило затопления проходит только одна поляризация (VV или VH)", "# ga noaniq hudud: toshqin qoidasidan faqat bitta qutblanish (VV yoki VH) oʻtadi"),
+    "■ Stop": ("■ Стоп", "■ Toʻxtatish"),
+    "Drag to move, right-drag to turn and tilt. Step through the places a field team should check first.": ("Тяните, чтобы двигать; правой кнопкой — поворот и наклон. Пройдите по местам, которые группе стоит проверить первыми.", "Surish uchun torting; oʻng tugma bilan — burish va egish. Guruh birinchi tekshirishi kerak boʻlgan joylarni birma-bir koʻring."),
+    # ---- second site, labels read by screen readers, picture descriptions
+    "Copernicus Sentinel#A radar (# Aug # and # Aug #, same orbit; Sentinel#A IW GRD calibrated to sigma# (not terrain-corrected gamma#)), ESA WorldCover # v#, OpenStreetMap via Overpass API (current map). No reference points exist for this site. Contains modified Copernicus Sentinel data [#].":
+        ("Радар Copernicus Sentinel#A (# авг # и # авг #, одна орбита; Sentinel#A IW GRD, калибровка в sigma#, без поправки на рельеф до gamma#), ESA WorldCover # v#, дороги OpenStreetMap через Overpass API (современная карта). Опорных точек для этого места нет. Содержит изменённые данные Copernicus Sentinel [#].",
+         "Copernicus Sentinel#A radari (# avg # va # avg #, bir xil orbita; Sentinel#A IW GRD, sigma# ga kalibrlangan, relyef boʻyicha gamma# ga tuzatilmagan), ESA WorldCover # v#, OpenStreetMap yoʻllari Overpass API orqali (hozirgi xarita). Bu hudud uchun tayanch nuqtalar yoʻq. Oʻzgartirilgan Copernicus Sentinel maʼlumotlarini oʻz ichiga oladi [#]."),
+    "Main": ("Главное меню", "Asosiy menyu"), "Map": ("Карта", "Xarita"), "Picture": ("Картинка", "Tasvir"), "Map marker": ("Метка на карте", "Xaritadagi belgi"), "Language": ("Язык", "Til"),
+    "Reset bearing to north": ("Повернуть на север", "Shimolga burish"), "Toggle attribution": ("Показать источники", "Manbalarni koʻrsatish"),
+    "A JavaScript library for interactive maps": ("Библиотека JavaScript для интерактивных карт", "Interaktiv xaritalar uchun JavaScript kutubxonasi"),
+    "Closer view: flood water in blue and the roads inside it in red.": ("Крупнее: вода синим, дороги внутри неё красным.", "Yaqinroq: suv koʻk, uning ichidagi yoʻllar qizil rangda."),
+    "Radar image, # April #: bright fields everywhere.": ("Радарный снимок, # апреля #: везде светлые поля.", "Radar tasviri, # aprel #: hamma yerda yorugʻ dalalar."),
+    "Radar image, # May #: a large dark flooded area on the right.": ("Радарный снимок, # мая #: справа большая тёмная затопленная зона.", "Radar tasviri, # may #: oʻngda katta qora suv bosgan hudud."),
+    "Slide to compare the radar image before and after the breach": ("Двигайте, чтобы сравнить радарный снимок до и после прорыва", "Yorilishdan oldingi va keyingi radar tasvirini solishtirish uchun suring"),
+    "The Mirob flood map with numbered priority places.": ("Карта затопления Mirob с пронумерованными приоритетными местами.", "Raqamlangan ustuvor joylar bilan Mirob toshqin xaritasi."),
+    "· Nexora Studio · Uzspace Hackathon # ·": ("· Nexora Studio · Uzspace Hackathon # ·", "· Nexora Studio · Uzspace Hackathon # ·"),
+    "Loading the list…": ("Загрузка списка…", "Roʻyxat yuklanmoqda…"), "Reading…": ("Читаю…", "Oʻqilmoqda…"), "Could not load the data for this point.": ("Не удалось загрузить данные для этой точки.", "Bu nuqta uchun maʼlumotlarni yuklab boʻlmadi."),
     # ---- tour
     "Real radar images": ("Настоящие радарные снимки", "Haqiqiy radar tasvirlari"),
     "This is the satellite radar picture from # April #, before the dam broke. Bright is land, dark is water.":
@@ -356,6 +391,8 @@ W = {
 
 # Phrases that carry a road name or number: matched as patterns. \\1, \\2 ... are the captured parts.
 RULES = [
+    (r"^(\w+) road (.+): ([\d.]+) km inside mapped flood footprint$",
+     r"Дорога \2 (\1): \3 км внутри контура затопления", r"\2 yoʻli (\1): \3 km toshqin konturi ichida"),
     (r"^(\w+) road (.+): ([\d.]+) km inside mapped flood footprint; check passability and crossings$",
      r"Дорога \2 (\1): \3 км внутри контура затопления; проверить проезд и переезды",
      r"\2 yoʻli (\1): \3 km toshqin konturi ichida; oʻtish mumkinligini va kesishmalarni tekshirish"),
