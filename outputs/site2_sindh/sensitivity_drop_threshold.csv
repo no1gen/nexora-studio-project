@@ -1,0 +1,6 @@
+drop_db,flooded_ha,chosen
+-2.0,39825.0,False
+-2.5,37557.5,False
+-3.0,35087.3,True
+-3.5,32471.6,False
+-4.0,29744.0,False

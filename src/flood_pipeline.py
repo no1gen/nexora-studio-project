@@ -408,7 +408,8 @@ def priority_locations(res: dict, roads_exposed: gpd.GeoDataFrame, cropland: np.
         km = grp["exposed_km"].sum()
         if km < 0.2:
             continue
-        merged = linemerge(unary_union(grp.geometry.values))
+        joined = unary_union(grp.geometry.values)
+        merged = joined if joined.geom_type == "LineString" else linemerge(joined)   # a road made of one piece needs no merging
         longest = max(getattr(merged, "geoms", [merged]), key=lambda g: g.length)
         pt = longest.interpolate(0.5, normalized=True)
         weight = {"motorway": 1.0, "trunk": 1.0, "primary": 0.95, "secondary": 0.8, "tertiary": 0.7}[hwy]

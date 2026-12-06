@@ -1,0 +1,4 @@
+scenario,rule,flooded_ha,cropland_ha,drivable_roads_km,all_roads_km
+conservative,both channels fell by 4 dB and are dark afterwards,29744.0,26441.6,193.67,195.89
+headline,"both channels fell by 3 dB and are dark afterwards (confident level, the reported result)",35087.3,30952.8,236.16,238.85
+upper,confident + probable + weak-signal levels together,41582.2,36314.8,287.72,290.97

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -50,7 +51,7 @@ ORBIT = 78
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 TOKEN = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-grd"
 WORLDCOVER = "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N27E066_Map.tif"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
 NOT_DRIVABLE = {"service", "track", "path", "footway", "construction", "cycleway", "bridleway", "steps", "pedestrian", "proposed", "platform"}
 AGENT = {"User-Agent": "flood-mapping-research-script/1.0"}
 
@@ -79,7 +80,7 @@ def sigma0_db(item: dict, pol: str, token: str) -> np.ndarray:
     """Read the part of one GRD image that covers the area, calibrate it to sigma0 and put it on the 10 m grid."""
     transform, width, height = grid()
     west, south, east, north = transform_bounds(CRS, "EPSG:4326", X0, Y0, X0 + SIZE_M, Y0 + SIZE_M)
-    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2"):
+    with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_TIMEOUT="60", GDAL_HTTP_CONNECTTIMEOUT="20", GDAL_HTTP_MAX_RETRY="5", GDAL_HTTP_RETRY_DELAY="2", CPL_VSIL_CURL_CHUNK_SIZE="2097152", GDAL_HTTP_MULTIRANGE="YES", GDAL_HTTP_MERGE_CONSECUTIVE_RANGES="YES"):
         with rasterio.open(item["assets"][pol]["href"] + "?" + token) as src:
             gcps, gcp_crs = src.gcps
             # the window of image rows/columns that covers the area, found from the tie points nearby
@@ -124,18 +125,27 @@ def write(path: Path, array: np.ndarray, nodata, tags: dict) -> None:
 
 
 def radar() -> dict:
+    """Read the four images (two dates, two channels) at the same time: the link is slow, not the computer."""
     token = json.loads(fetch(TOKEN))["token"]
     centre = transform_bounds(CRS, "EPSG:4326", X0, Y0, X0 + SIZE_M, Y0 + SIZE_M)
     lonlat = ((centre[0] + centre[2]) / 2, (centre[1] + centre[3]) / 2)
-    info = {}
+    info, jobs = {}, []
     for when, day in SCENES.items():
         item = find_scene(day, lonlat)
         info[when] = dict(id=item["id"], datetime=item["properties"]["datetime"], orbit=ORBIT, direction=item["properties"]["sat:orbit_state"])
         for pol in ("vv", "vh"):
             path = PACK / "02_sar" / f"s1a_{when}_{day.replace('-', '')}_{pol}_db.tif"
             if not path.exists():
-                print(f"  reading {when} {pol} ...", flush=True)
-                write(path, sigma0_db(item, pol, token), -9999.0, dict(units="sigma0 dB", scene=item["id"], source="Sentinel-1 IW GRD, Microsoft Planetary Computer"))
+                jobs.append((path, item, pol))
+
+    def one(job) -> str:
+        path, item, pol = job
+        write(path, sigma0_db(item, pol, token), -9999.0, dict(units="sigma0 dB", scene=item["id"], source="Sentinel-1 IW GRD, Microsoft Planetary Computer"))
+        return path.name
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for name in pool.map(one, jobs):
+            print("  done", name, flush=True)
     return info
 
 
@@ -154,7 +164,14 @@ def landcover() -> None:
 def roads() -> None:
     west, south, east, north = transform_bounds(CRS, "EPSG:4326", X0, Y0, X0 + SIZE_M, Y0 + SIZE_M)
     query = f'[out:json][timeout:120];way["highway"]({south},{west},{north},{east});out geom;'
-    ways = json.loads(fetch(OVERPASS, ("data=" + urllib.request.quote(query)).encode(), timeout=240, kind="application/x-www-form-urlencoded"))["elements"]
+    ways = None
+    for server in OVERPASS:                      # public mirrors of the same OpenStreetMap service
+        try:
+            ways = json.loads(fetch(server, ("data=" + urllib.request.quote(query)).encode(), timeout=240, kind="application/x-www-form-urlencoded"))["elements"]
+            break
+        except (OSError, ValueError) as error:
+            print("  ", server, "failed:", error)
+    assert ways is not None, "no Overpass server answered"
     rows = []
     for w in ways:
         if len(w.get("geometry", [])) < 2:

@@ -59,8 +59,10 @@ def main() -> None:
 
     fp.landcover_breakdown(flood, worldcover, res["in_aoi"]).to_csv(OUT / "flood_by_landcover.csv", index=False)
     prio = fp.priority_locations(res, roads, cropland, worldcover)
+    prio = prio.head(15).copy()   # the ranking is the same rule; a field sheet longer than 15 places is not useful
     note = f"S1A pre {site['scenes']['pre']['datetime'][:10]} / post {site['scenes']['post']['datetime'][:10]}; potentially exposed, not confirmed damage; not validated"
     prio["notes"] = note
+    prio["priority_reason"] = prio["priority_reason"].str.replace("WorldCover 2020", "WorldCover 2021")   # this pack uses the 2021 map
     prio.drop(columns="geometry").to_csv(OUT / "priority_locations.csv", index=False)
     prio.to_crs("EPSG:4326").to_file(OUT / "priority_locations.geojson", driver="GeoJSON")
 

@@ -1,0 +1,78 @@
+{
+  "site": "sindh",
+  "dates": {
+    "pre": "2022-08-06T01:26:02.451698Z",
+    "post": "2022-08-30T01:26:03.509461Z"
+  },
+  "crs": "EPSG:32642",
+  "pixel_m": 10.0,
+  "aoi_ha": 90000.0,
+  "parameters": {
+    "lee_window": 5,
+    "lee_enl": 4.4,
+    "drop_db": -3.0,
+    "post_vv_max_db": -14.6,
+    "post_vh_max_db": -21.3,
+    "perm_water_buffer_px": 2,
+    "min_patch_px": 50,
+    "max_hole_px": 50
+  },
+  "flood_patches": 1837,
+  "priority_locations": 15,
+  "uncertain_single_pol_ha": 2394.0,
+  "confidence_levels_ha": {
+    "confident": 35087.3,
+    "probable": 2394.0,
+    "weak_signal": 4100.9
+  },
+  "confidence_ranges": [
+    {
+      "scenario": "conservative",
+      "rule": "both channels fell by 4 dB and are dark afterwards",
+      "flooded_ha": 29744.0,
+      "cropland_ha": 26441.6,
+      "drivable_roads_km": 193.67,
+      "all_roads_km": 195.89
+    },
+    {
+      "scenario": "headline",
+      "rule": "both channels fell by 3 dB and are dark afterwards (confident level, the reported result)",
+      "flooded_ha": 35087.3,
+      "cropland_ha": 30952.8,
+      "drivable_roads_km": 236.16,
+      "all_roads_km": 238.85
+    },
+    {
+      "scenario": "upper",
+      "rule": "confident + probable + weak-signal levels together",
+      "flooded_ha": 41582.2,
+      "cropland_ha": 36314.8,
+      "drivable_roads_km": 287.72,
+      "all_roads_km": 290.97
+    }
+  ],
+  "otsu_thresholds_db": {
+    "post_vv_db": -14.59,
+    "post_vh_db": -21.27,
+    "change_vv_db": -4.39,
+    "change_vh_db": -3.0
+  },
+  "cross_checks": {
+    "flood_area_pixels_vs_polygons_ha": [
+      35087.31,
+      35087.31
+    ],
+    "cropland_not_larger_than_flood": true,
+    "drivable_not_longer_than_all_roads": true,
+    "class_breakdown_sums_to_all_roads": true,
+    "no_road_piece_longer_than_its_road": true
+  },
+  "validated": false,
+  "totals_in_aoi": {
+    "cropland_ha": 74981.2,
+    "permanent_water_ha": 2538.2,
+    "roads_all_km": 988.85,
+    "roads_drivable_km": 978.5,
+    "largest_flood_patch_ha": 15700.6
+  }
+}

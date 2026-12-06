@@ -1,0 +1,5 @@
+metric,value,unit,notes
+likely_newly_flooded_area,35087.3,ha,"pixels with a radar backscatter decrease (rule in parameters), permanent water excluded"
+potentially_exposed_cropland,30952.8,ha,new-flood pixels where cropland_mask_2020.tif == 1 (ESA WorldCover 2020 class 40)
+potentially_exposed_drivable_roads,236.16,km,"indicative: current OSM geometry, not from the event date"
+potentially_exposed_all_roads,238.85,km,"indicative: current OSM geometry, not from the event date"

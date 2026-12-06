@@ -24,7 +24,7 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 | **Confidence levels and ranges** | Every number now has a range. The flood map is unchanged (8,954.9 ha, confident level). Two lower levels are shown but never counted: *probable* (only one radar channel passes, 896.7 ha) and *weak signal* (both channels fell by 2 to 3 dB, 1,825.5 ha). Range of new water: 6,363.5 ha (stricter -4 dB rule) to 11,677.1 ha (all three levels). | `outputs/confidence_ranges.csv`, `outputs/flood_confidence.tif`, Overview tab |
 | **Route on dry roads** | For each priority place: the usual way from the largest town, and the way that uses only road pieces outside the mapped water, with the extra kilometres. The start pin can be dragged. | `src/access_routes.py`, `outputs/priority_access.csv`, Priorities tab |
 | **Three languages** | English, Russian, Uzbek, switch in the top bar. | `src/i18n_words.py`, `docs/i18n*.js` |
-| **Second site (in progress)** | Scripts to run the same code on another flood from open data only: Sindh, Pakistan, August 2022. Not yet shown on the site. Not validated (no reference points). | `src/second_site.py`, `src/run_site.py` |
+| **Second site** | The same code run on another flood, built from open data only: monsoon floods in Sindh, Pakistan, August 2022 (30 km x 30 km west of the Indus). Result: 35,087 ha of new water (39% of the area, range 29,744 to 41,582 ha), 30,953 ha of cropland, 236 km of drivable roads. **Not validated**: there are no reference points for this site. | `src/second_site.py`, `src/run_site.py`, `outputs/site2_sindh/`, switch above the tabs |
 
 Rules we kept while adding these:
 
@@ -32,6 +32,7 @@ Rules we kept while adding these:
 - Of the 5 missed validation points, 1 lies in the probable level, 1 in the weak-signal level and 3 show no radar sign of water. No dry reference point falls in a lower level. This is reported for information; it is not a second score.
 - **Routes are a planning hint.** The road map is current OpenStreetMap, not May 2020. A road inside mapped water is potentially exposed, not confirmed closed. Roads outside the pilot area are not in the data pack, so a real detour may exist that the graph cannot see. Field tracks and service roads are allowed and count double in the search (assumed half speed); 5 of the 13 places have no connected road within 1.5 km in the data.
 - **The second site is a transfer test, not a result.** Its radar images are calibrated to sigma0 by our script (the Sardoba pack is terrain-corrected gamma0), so the two "dark after" limits are recomputed for that scene with the same Otsu rule. Everything else is identical.
+- To rebuild the second site: `python src/second_site.py` (downloads about 125 MB of open data), then `python src/run_site.py`.
 - The Russian and Uzbek texts were machine-drafted and should be read by a native speaker before official use.
 
 ## What this project does

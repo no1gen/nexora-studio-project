@@ -16,7 +16,7 @@ const dayOf = (iso) => new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateStr
 const DAY = { pre: dayOf(D.run.dates.pre), post: dayOf(D.run.dates.post) };
 $('sideL').textContent = 'Before · ' + DAY.pre; $('sideR').textContent = 'After · ' + DAY.post;
 $('navNote').textContent = `Sentinel-1 · ${DAY.pre.replace(/ \d{4}$/, '')} → ${DAY.post}`;
-const SECOND_SITE_READY = false;   // set to true once docs/sites/sindh/ has been built by src/run_site.py
+const SECOND_SITE_READY = true;    // set to true once docs/sites/sindh/ has been built by src/run_site.py
 if (SECOND_SITE_READY || SITE) $('siteSw').innerHTML = [['', 'Sardoba, Uzbekistan · 2020'], ['sindh', 'Sindh, Pakistan · 2022']].map(([k, n]) => `<a class="${(SITE ? SITE.key : '') === k ? 'on' : ''}" href="dashboard.html${k ? '?site=' + k : ''}">${n}</a>`).join('');
 if (SITE) $('siteNote').hidden = false;
 document.title = 'Mirob · Flood map';
