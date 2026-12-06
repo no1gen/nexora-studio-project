@@ -1,0 +1,14 @@
+location_id,priority_rank,asset_type,access,normal_route_km,normal_route_km_in_water,dry_route_km,dry_route_km_on_tracks,extra_km,from_road_end_to_place_m
+FL-001,1,road,dry_route_stops_short,7.75,0.13,5.24,0.95,,2505
+FL-002,2,settlement_edge,dry_route_stops_short,9.56,0.24,14.01,0.95,,3188
+FL-003,3,cropland,no_road_within_1500_m,,,,,,1773
+FL-004,4,cropland,dry_route_stops_short,19.06,0.43,17.33,5.45,,1515
+FL-005,5,cropland,no_road_within_1500_m,,,,,,3201
+FL-006,6,cropland,dry_route_stops_short,20.11,0.86,18.18,2.4,,1578
+FL-007,7,settlement_edge,no_road_within_1500_m,,,,,,2692
+FL-008,8,road,dry_route_same,15.42,0.0,15.42,0.95,0.0,50
+FL-009,9,settlement_edge,dry_route_stops_short,22.26,2.89,17.33,5.45,,3293
+FL-010,10,settlement_edge,no_road_within_1500_m,,,,,,1869
+FL-011,11,mixed,dry_route_same,14.54,0.0,14.54,7.65,0.0,988
+FL-012,12,mixed,dry_route_stops_short,18.01,0.13,17.73,0.95,,359
+FL-013,13,road,no_road_within_1500_m,,,,,,2908

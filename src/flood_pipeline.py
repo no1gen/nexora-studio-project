@@ -87,6 +87,20 @@ def read_raster(rel: str) -> tuple[np.ndarray, rasterio.Affine, dict]:
         return src.read(1), src.transform, src.profile
 
 
+def sar_file(when: str, pol: str) -> str:
+    """Radar image of the current pack: when = "pre" or "post", pol = "vv" or "vh" (any date in the name)."""
+    found = sorted((PACK / "02_sar").glob(f"*_{when}_*_{pol}_db.tif"))
+    assert len(found) == 1, f"expected one {when} {pol} image in {PACK / '02_sar'}, found {len(found)}"
+    return f"02_sar/{found[0].name}"
+
+
+def use_site(pack: Path, out: Path, post_vv_max_db: float, post_vh_max_db: float) -> None:
+    """Point the pipeline at another data pack (see src/run_site.py). The rules stay the same;
+    only the two "dark after" limits are given, because they are the Otsu split of each scene."""
+    global PACK, OUT, POST_VV_MAX_DB, POST_VH_MAX_DB
+    PACK, OUT, POST_VV_MAX_DB, POST_VH_MAX_DB = pack, out, post_vv_max_db, post_vh_max_db
+
+
 def lee_filter_db(db: np.ndarray, nodata: float = -9999.0) -> np.ndarray:
     """Lee speckle filter. Input and output in dB, filtering done in linear power."""
     valid = db != nodata
@@ -145,10 +159,10 @@ def write_mask_tif(path: Path, mask: np.ndarray, profile: dict) -> None:
 @lru_cache(maxsize=2)
 def prepare(pack: Path) -> dict:
     """Load the radar images and masks once and speckle-filter them (reused by every option we try)."""
-    pre_vv_raw, transform, profile = read_raster("02_sar/s1a_pre_20200423_vv_db.tif")
-    post_vv_raw, _, _ = read_raster("02_sar/s1a_post_20200505_vv_db.tif")
-    pre_vh_raw, _, _ = read_raster("02_sar/s1a_pre_20200423_vh_db.tif")
-    post_vh_raw, _, _ = read_raster("02_sar/s1a_post_20200505_vh_db.tif")
+    pre_vv_raw, transform, profile = read_raster(sar_file("pre", "vv"))
+    post_vv_raw, _, _ = read_raster(sar_file("post", "vv"))
+    pre_vh_raw, _, _ = read_raster(sar_file("pre", "vh"))
+    post_vh_raw, _, _ = read_raster(sar_file("post", "vh"))
     perm_water, _, _ = read_raster("03_water/permanent_water_mask.tif")
 
     # Speckle filter, then change = after minus before (dB). Negative = the signal fell.
@@ -175,9 +189,12 @@ def prepare(pack: Path) -> dict:
                 permanent=permanent, permanent_buffered=permanent_buffered, usable=usable, otsu=otsu)
 
 
-def detect_flood(drop_db: float = DROP_DB, post_vv_max: float = POST_VV_MAX_DB, post_vh_max: float = POST_VH_MAX_DB,
+def detect_flood(drop_db: float | None = None, post_vv_max: float | None = None, post_vh_max: float | None = None,
                  channels: tuple[str, ...] = ("vv", "vh"), require_dark: bool = True) -> dict:
     """Make the flood mask. The default arguments are the final method; the others exist to compare options."""
+    drop_db = DROP_DB if drop_db is None else drop_db
+    post_vv_max = POST_VV_MAX_DB if post_vv_max is None else post_vv_max
+    post_vh_max = POST_VH_MAX_DB if post_vh_max is None else post_vh_max
     p = prepare(PACK)
     d_vv, d_vh, usable = p["d_vv"], p["d_vh"], p["usable"]
 

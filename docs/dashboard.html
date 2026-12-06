@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="base.css?v=22">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="base.css?v=23">
+<link rel="stylesheet" href="style.css?v=23">
 <script>if (self !== top) document.documentElement.classList.add("embed");</script>
 </head>
 <body class="tool">
@@ -26,7 +26,7 @@
     <a href="3d.html">3D view</a>
     <a href="field-sheet.html">Field sheet</a>
   </nav>
-  <span class="nav-note mono">Sentinel-1 · 23 Apr → 5 May 2020</span>
+  <span class="nav-note mono" id="navNote"></span>
 </header>
 
 <div class="stage">
@@ -39,12 +39,15 @@
     <div class="mapui" id="tour" hidden></div>
     <div class="mapui" id="legend"></div>
     <div class="mapui" id="hint">Click any point to see why</div>
+    <div class="mapui" id="routeBox" hidden></div>
+    <div class="mapui" id="siteNote" hidden>Second test site · same method, open data, <b>not validated</b></div>
     <div id="swipe"></div>
     <div class="side" id="sideL" style="left:12px">Before · 23 Apr 2020</div>
     <div class="side" id="sideR" style="right:12px">After · 5 May 2020</div>
   </main>
 
   <aside id="side" class="panel">
+    <nav id="siteSw" aria-label="Flood event"></nav>
     <div class="tabs" role="tablist">
       <button data-tab="ov" class="on">Overview</button>
       <button data-tab="prio">Priorities</button>
@@ -59,7 +62,12 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="data.js"></script>
-<script src="app.js?v=22"></script>
+<script>
+  // which flood to show: dashboard.html = Sardoba, dashboard.html?site=sindh = the second test site
+  window.SITE_BASE = new URLSearchParams(location.search).get("site") === "sindh" ? "sites/sindh/" : "";
+  document.write('<script src="' + window.SITE_BASE + 'data.js?v=23"><\/script>');
+  if (!window.SITE_BASE) document.write('<script src="routes.js?v=23"><\/script>');   // road graph, Sardoba only
+</script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

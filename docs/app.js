@@ -1,5 +1,6 @@
 const BRAND = { name: 'Mirob', team: 'Nexora Studio' };   // change here to rename
 
+const BASE = window.SITE_BASE || '', SITE = window.FLOOD_DATA.site;   // SITE is null for Sardoba, set for the second test site
 const D = window.FLOOD_DATA, P = D.run.parameters, TOT = D.run.totals_in_aoi;
 const S = Object.fromEntries(D.summary.map(r => [r.metric, r.value]));
 const $ = (id) => document.getElementById(id);
@@ -10,6 +11,13 @@ const RG = Object.fromEntries(D.run.confidence_ranges.map(r => [r.scenario, r]))
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 
 $('brandName').textContent = BRAND.name;
+// dates of the two radar images, e.g. "23 Apr 2020"
+const dayOf = (iso) => new Date(iso.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const DAY = { pre: dayOf(D.run.dates.pre), post: dayOf(D.run.dates.post) };
+$('sideL').textContent = 'Before · ' + DAY.pre; $('sideR').textContent = 'After · ' + DAY.post;
+$('navNote').textContent = `Sentinel-1 · ${DAY.pre.replace(/ \d{4}$/, '')} → ${DAY.post}`;
+$('siteSw').innerHTML = [['', 'Sardoba, Uzbekistan · 2020'], ['sindh', 'Sindh, Pakistan · 2022']].map(([k, n]) => `<a class="${(SITE ? SITE.key : '') === k ? 'on' : ''}" href="dashboard.html${k ? '?site=' + k : ''}">${n}</a>`).join('');
+if (SITE) $('siteNote').hidden = false;
 document.title = 'Mirob · Flood map';
 
 // ---------------------------------------------------------------- map
@@ -28,15 +36,15 @@ const BASE_NAME = { Dark: 'Dimmed', Satellite: 'Satellite' };
 // Result areas are drawn as vector shapes, so their edges stay sharp at any zoom.
 // The small picture of the same mask is shown first and replaced when the shapes have loaded.
 const sharp = (png, opacity, file, style) => {
-  const group = L.layerGroup([L.imageOverlay('layers/' + png, D.bounds, { pane: 'mask', opacity, interactive: false })]);
+  const group = L.layerGroup([L.imageOverlay(BASE + 'layers/' + png, D.bounds, { pane: 'mask', opacity, interactive: false })]);
   let asked = false;
   group.on('add', () => {
     if (asked) return; asked = true;
-    fetch('geojson/' + file).then(r => r.json()).then(g => { group.clearLayers(); group.addLayer(L.geoJSON(g, { pane: 'mask', interactive: false, style })); }).catch(() => {});
+    fetch(BASE + 'geojson/' + file).then(r => r.json()).then(g => { group.clearLayers(); group.addLayer(L.geoJSON(g, { pane: 'mask', interactive: false, style })); }).catch(() => {});
   });
   return group;
 };
-const img = (file, opacity, pane = 'mask') => L.imageOverlay('layers/' + file, D.bounds, { pane, opacity, interactive: false });
+const img = (file, opacity, pane = 'mask') => L.imageOverlay(BASE + 'layers/' + file, D.bounds, { pane, opacity, interactive: false });
 const sar = { pre: img('sar_pre_vv.webp', 1, 'sar'), post: img('sar_post_vv.webp', 1, 'sar') };
 const CAT = { correctly_detected_flooding: ['Water, found', '--tp'], false_positives: ['Dry, marked as water', '--fp'], missed_flooding: ['Water, missed', '--fn'], correctly_non_flooded: ['Dry, marked dry', '--tn'], uncertain_cases: ['Reference unsure', '--un'] };
 const prioM = {}, valM = {};
@@ -44,7 +52,7 @@ const prioM = {}, valM = {};
 const roadLayer = (drivable) => L.geoJSON(D.exposed_roads, { pane: 'vec', bubblingMouseEvents: false,
   filter: (f) => !!f.properties.is_drivable === drivable,
   style: { color: css('--road'), weight: drivable ? 4 : 2, opacity: 1, dashArray: drivable ? null : '3 5' },
-  onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)} road</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside the water<br><span class="muted">${drivable ? 'Drivable' : 'Not a drivable class'} · estimate, road map is current, not 2020</span>`) });
+  onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)} road</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside the water<br><span class="muted">${drivable ? 'Drivable' : 'Not a drivable class'} · estimate, road map is current, not from the flood date</span>`) });
 const LAY = {
   flood: { name: 'New water, confident', sw: '--water', on: true, layer: sharp('flood.png', 0.75, 'flood.geojson', { color: '#8cc8ff', weight: 0.7, opacity: 0.9, fillColor: css('--water'), fillOpacity: 0.7 }) },
   crop: { name: 'Cropland in the water', sw: '--crop', on: false, layer: sharp('cropland_exposed.png', 0.9, 'flooded_cropland.geojson', { stroke: false, fillColor: css('--crop'), fillOpacity: 0.85 }) },
@@ -102,7 +110,7 @@ function apply() {
   let lg = '';
   if (radar) lg = `<span class="sw grad"></span><span>Dark = water, bright = land</span>${sw('aoi')}<span>${LAY.aoi.name}</span>`;
   else { Object.entries(LAY).forEach(([k, o]) => { if (o.on && k !== 'val') lg += `${sw(k)}<span>${o.name}</span>`; });
-    if (LAY.val.on) Object.values(CAT).forEach(([n, c]) => lg += `<span class="sw dot" style="background:var(${c})"></span><span>${n}</span>`); }
+    if (LAY.val && LAY.val.on) Object.values(CAT).forEach(([n, c]) => lg += `<span class="sw dot" style="background:var(${c})"></span><span>${n}</span>`); }
   $('legend').innerHTML = lg;
 }
 $('views').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; state.view = b.dataset.view; map.closePopup(); apply(); };
@@ -118,7 +126,7 @@ let inspData = null;
 const loadInspector = () => inspData ||= new Promise((ok, fail) => {
   const im = new Image();
   im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, c.width, c.height).data); };
-  im.onerror = fail; im.src = 'layers/inspector.png';
+  im.onerror = fail; im.src = BASE + 'layers/inspector.png';
 });
 function sample(data, lat, lon) {
   const mx = RE * lon * Math.PI / 180, my = RE * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
@@ -157,10 +165,11 @@ window.__inspect = (lat, lon) => loadInspector().then(d => sample(d, lat, lon));
 document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.pane').forEach(x => x.classList.toggle('on', x.id === b.dataset.tab));
   // the 36 check points are only shown while the Accuracy tab is open
-  LAY.val.on = b.dataset.tab === 'val'; if (b.dataset.tab === 'prio') LAY.prio.on = true;
+  if (LAY.val) LAY.val.on = b.dataset.tab === 'val'; if (b.dataset.tab === 'prio') LAY.prio.on = true;
   if (b.dataset.tab === 'val' || b.dataset.tab === 'prio') state.view = 'flood'; apply(); };
 
-const V = D.validation_report;
+const V = D.validation_report, HAS_CHECK = D.validation.length > 0;
+if (!HAS_CHECK) { delete LAY.val; document.querySelector('.tabs [data-tab="val"]').hidden = true; }
 const bars = (rows, max, col) => `<div class="bars">${rows.map(([k, sub, v, txt]) => `<span>${k}${sub ? ` <small>${sub}</small>` : ''}</span><div class="track"><b style="width:${Math.max(1, 100 * v / max)}%;background:${col(sub)}"></b></div><span class="num">${txt}</span>`).join('')}</div>`;
 const FIG = [
   ['New water', `${pct(S.likely_newly_flooded_area, D.run.aoi_ha)} of the study area`, S.likely_newly_flooded_area, 'ha', 0, false, 'flooded_ha'],
@@ -175,19 +184,19 @@ $('ov').innerHTML = `<h2>What the flood reached</h2>
   <h2>How sure the map is</h2>
   <div class="levels">${[['flood', 'Confident', LV.confident, 'counted'], ['unc', 'Probable', LV.probable, 'not counted'], ['weak', 'Weak signal', LV.weak_signal, 'not counted']].map(([k, name, ha, tag]) => `<button class="level" data-level="${k}">${sw(k)}<b>${name}</b><span class="num">${fmt(ha)} ha</span><small>${tag}</small></button>`).join('')}</div>
   <p class="muted">Only the confident level is in the numbers above. The range runs from a stricter rule (−4 dB) to all three levels together. Click a level to show it on the map.</p>
-  <div class="callout"><b>Potentially exposed</b>, not confirmed damage. Road figures are estimates: the road map is current, not from May 2020.</div>
+  <div class="callout"><b>Potentially exposed</b>, not confirmed damage. Road figures are estimates: the road map is current, not from the flood date.</div>
   <h2>Roads in the water</h2>${bars(rdRows, rdRows[0][2], (sub) => sub ? 'var(--line-2)' : 'var(--road)')}
   <h2>New water by land type</h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}
   <h2>Download</h2>
-  <ul class="files">${Object.entries(D.geojson_files).map(([f, i]) => `<li><a href="geojson/${esc(f)}" download>${esc(f)}</a><small>${i.mb} MB</small></li>`).join('')}</ul>`;
+  <ul class="files">${Object.entries(D.geojson_files).map(([f, i]) => `<li><a href="${BASE}geojson/${esc(f)}" download>${esc(f)}</a><small>${i.mb} MB</small></li>`).join('')}</ul>`;
 
 const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
 $('prio').innerHTML = `<h2>Where to go first</h2>
   <p><a class="chip" href="field-sheet.html">Printable field sheet</a></p>
-  ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div></span></button>`).join('')}`;
+  ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div>${window.ROUTES ? `<span class="go" role="link" tabindex="0" data-route="${esc(p.location_id)}">Route on dry roads →</span>` : ''}</span></button>`).join('')}`;
 
 const n = (c) => D.validation.filter(v => v.category === c).length;
-$('val').innerHTML = `<h2>Checked against 36 reference points</h2>
+if (HAS_CHECK) $('val').innerHTML = `<h2>Checked against 36 reference points</h2>
   <div class="matrix"><span></span><span class="h">Our map: water</span><span class="h">Our map: dry</span>
     <span class="rh">Really water</span><div class="cell"><b style="color:var(--tp)">${n('correctly_detected_flooding')}</b><span>found</span></div><div class="cell"><b style="color:var(--fn)">${n('missed_flooding')}</b><span>missed</span></div>
     <span class="rh">Really dry</span><div class="cell"><b style="color:var(--fp)">${n('false_positives')}</b><span>false alarms</span></div><div class="cell"><b>${n('correctly_non_flooded')}</b><span>correct</span></div></div>
@@ -209,24 +218,75 @@ $('mth').innerHTML = `<h2>How new water is found</h2>
     <li><b>Remove old water.</b> Rivers, canals and the reservoir are taken out. The reservoir lost water, so its signal rose: step 2 never counts it.</li>
     <li><b>Drop tiny patches</b> under ${P.min_patch_px / 100} ha.</li>
     <li><b>Overlay.</b> Put the water on the cropland map and cut the roads at the water edge. Areas and lengths are measured in metres (${esc(D.run.crs)}).</li></ol>
-  <h2>How much the result depends on step 2</h2><p class="muted">Flooded area for different thresholds. −3 dB is the strictest value that still finds 4 of 5 flooded training points.</p>
+  <h2>How much the result depends on step 2</h2><p class="muted">Flooded area for different thresholds.${SITE ? '' : ' −3 dB is the strictest value that still finds 4 of 5 flooded training points.'}</p>
   ${bars(snRows, Math.max(...D.sensitivity.map(r => r.flooded_ha)), (sub) => sub ? 'var(--ink)' : 'var(--line-2)')}
   <h2>Where it can be wrong</h2><ol class="s">
     <li>Water under crops or between houses stays bright on radar and is missed.</li>
     <li>A freshly irrigated smooth field can look like water.</li>
-    <li>The image is from day 4. Water that had already drained is not on the map.</li>
-    <li>The road map is current, not from 2020.</li></ol>
-  <h2>Data</h2><p class="muted">Copernicus Sentinel-1A radar (23 Apr and 5 May 2020, same orbit), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads, Sentinel-2 reference points. Contains modified Copernicus Sentinel data [2020].</p>
+    <li>The map shows one day. Water that had already drained is not on it.</li>
+    <li>The road map is current, not from the flood date.</li></ol>
+  <h2>Data</h2><p class="muted">${SITE ? `Copernicus Sentinel-1A radar (${DAY.pre} and ${DAY.post}, same orbit; ${esc(SITE.radar)}), ${esc(SITE.land_cover)}, ${esc(SITE.roads)}. No reference points exist for this site. Contains modified Copernicus Sentinel data [${DAY.post.slice(-4)}].` : 'Copernicus Sentinel-1A radar (23 Apr and 5 May 2020, same orbit), EC JRC Global Surface Water, ESA WorldCover 2020, OpenStreetMap roads, Sentinel-2 reference points. Contains modified Copernicus Sentinel data [2020].'}</p>
   <h2>Settings of this run</h2><table>${Object.entries(P).map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td class="n">${v}</td></tr>`).join('')}</table>`;
 
+// ---------------------------------------------------------------- drive there: route on dry roads from a start point
+// The same search as src/access_routes.py. Tracks and service roads count double (slower); distances shown are real km.
+const R = window.ROUTES, routeLayer = L.layerGroup();
+let startM = null, routeFor = null;
+const metres = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math.cos((a[0] + b[0]) * k / 2), y = (b[0] - a[0]) * k; return 6371000 * Math.hypot(x, y); };
+function search(from, dryOnly) {
+  const near = R.nodes.map(() => []);
+  R.edges.forEach(([a, b, len, wet, rough], i) => { if (dryOnly && wet) return; const c = len * (rough ? R.rough_cost : 1); near[a].push([b, c, i]); near[b].push([a, c, i]); });
+  const cost = new Map([[from, 0]]), came = new Map(), done = new Set(), open = [[0, from]];
+  while (open.length) {
+    let m = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i;
+    const [d, u] = open.splice(m, 1)[0]; if (done.has(u)) continue; done.add(u);
+    for (const [v, c, i] of near[u]) if (d + c < (cost.get(v) ?? Infinity)) { cost.set(v, d + c); came.set(v, [u, i]); open.push([d + c, v]); }
+  }
+  return { cost, came };
+}
+const nearestNode = (ll, ok) => { let best = -1, bd = Infinity; R.nodes.forEach((n, i) => { if (!ok(i)) return; const d = metres(ll, n); if (d < bd) { bd = d; best = i; } }); return [best, bd]; };
+function trace(came, from, to) {
+  const line = [R.nodes[to]]; let km = 0, track = 0, wet = 0, n = to;
+  while (n !== from) { const [u, i] = came.get(n), e = R.edges[i], mid = []; for (let k = 0; k < e[5].length; k += 2) mid.push([e[5][k], e[5][k + 1]]);
+    line.push(...(e[0] === u ? mid.reverse() : mid), R.nodes[u]); km += e[2] / 1000; track += e[4] * e[2] / 1000; wet += e[3] * e[2] / 1000; n = u; }
+  return { line, km, track, wet };
+}
+function showRoute(id) {
+  if (!R) return; routeFor = id; routeLayer.clearLayers().addTo(map);
+  const p = D.priority.find(x => x.location_id === id), place = [p.lat, p.lon];
+  if (!startM) { startM = L.marker([R.start.lat, R.start.lon], { draggable: true, pane: 'pts', icon: L.divIcon({ className: '', html: '<div class="pin start">S</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip('Start. Drag me to another place.').addTo(map);
+    startM.on('dragend', () => routeFor && showRoute(routeFor)); }
+  const s = startM.getLatLng(), from = nearestNode([s.lat, s.lng], () => true)[0], all = search(from, false), dry = search(from, true);
+  const [target, off] = nearestNode(place, (i) => all.cost.has(i));
+  let html;
+  if (target < 0 || off > R.snap_limit_m) html = `<b>No road within ${fmt(R.snap_limit_m / 1000, 1)} km</b> of this place in the road data${target < 0 ? '' : ` (nearest is ${fmt(off)} m away)`}.`;
+  else {
+    const normal = trace(all.came, from, target), reached = dry.cost.has(target), [stop, gap] = reached ? [target, off] : nearestNode(place, (i) => dry.cost.has(i)), way = trace(dry.came, from, stop);
+    if (normal.wet > 0.01) L.polyline(normal.line, { pane: 'vec', color: '#ffffff', weight: 3, opacity: .9, dashArray: '2 7', interactive: false }).addTo(routeLayer);
+    L.polyline(way.line, { pane: 'vec', color: css('--route'), weight: 6, opacity: .95, interactive: false }).addTo(routeLayer);
+    if (!reached) L.polyline([R.nodes[stop], place], { pane: 'vec', color: css('--route'), weight: 3, dashArray: '4 6', interactive: false }).addTo(routeLayer);
+    const extra = way.km - normal.km;
+    html = reached
+      ? `<b>Dry route: ${way.km.toFixed(1)} km</b>${extra > 0.05 ? `, ${extra.toFixed(1)} km longer than the usual way (${normal.km.toFixed(1)} km, of which ${normal.wet.toFixed(1)} km is in mapped water)` : ', the usual way stays dry'}.`
+      : `<b>Dry roads end ${fmt(gap)} m before this place.</b> Drive ${way.km.toFixed(1)} km on dry roads, the rest is in or beyond mapped water. Usual way: ${normal.km.toFixed(1)} km, ${normal.wet.toFixed(1)} km of it in mapped water.`;
+    if (way.track > 0.05) html += ` ${way.track.toFixed(1)} km of the dry route is on field tracks.`;
+    map.flyToBounds(L.latLngBounds(way.line).extend(place), { padding: [60, 60], duration: .6 });
+  }
+  $('routeBox').hidden = false;
+  $('routeBox').innerHTML = `<button class="x" data-route-close aria-label="Close">×</button><div class="t">Driving to #${p.priority_rank}</div>${html}<small>Planning hint only. Road map is current, not from the flood date; roads in mapped water are potentially exposed, not confirmed closed; roads outside the study area are not in the data. Drag the S pin to change the start.</small>`;
+}
+$('routeBox').onclick = (e) => { if (e.target.closest('[data-route-close]')) { $('routeBox').hidden = true; routeLayer.clearLayers(); routeFor = null; } };
+
 $('side').addEventListener('click', (e) => {
+  const rt = e.target.closest('[data-route]');
+  if (rt) { e.stopPropagation(); show('prio'); map.closePopup(); showRoute(rt.dataset.route); return; }
   const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
   const lv = e.target.closest('[data-level]');
   if (lv) { LAY[lv.dataset.level].on = true; state.view = 'flood'; apply(); }
   if (p) { show('prio'); const m = prioM[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
   if (v) { show('val'); const m = valM[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
 });
-$('side').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.row')) e.target.click(); });
+$('side').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.row, .go')) e.target.click(); });
 apply();
 
 // ---------------------------------------------------------------- open a tab or view from the address (dashboard.html#prio)

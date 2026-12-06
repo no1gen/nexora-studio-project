@@ -105,13 +105,13 @@ def save_inspector(res: dict, cropland: np.ndarray, worldcover: np.ndarray) -> d
     return dict(grid, db_min=DB_MIN, db_range=DB_RANGE)
 
 
-def export_geojson() -> dict:
+def export_geojson(web: Path = DOCS) -> dict:
     """Write the result layers as GeoJSON in EPSG:4326 (latitude/longitude) for web maps and GIS.
 
     These files are for DISPLAY and sharing. Every area and length is measured earlier,
     in EPSG:32642; nothing is measured from these files.
     """
-    out_dir, web_dir = fp.OUT / "geojson", DOCS / "geojson"
+    out_dir, web_dir = fp.OUT / "geojson", web / "geojson"
     out_dir.mkdir(exist_ok=True)
     web_dir.mkdir(parents=True, exist_ok=True)
     roads = gpd.read_file(fp.OUT / "exposed_roads.gpkg")
@@ -212,16 +212,21 @@ def save_landing_images(res: dict) -> None:
         (out / old).unlink(missing_ok=True)
 
 
-def main() -> None:
+def main(web: Path = DOCS, site: dict | None = None) -> None:
+    """Build the map data. With no arguments: the Sardoba map in docs/. For another site
+    (src/run_site.py) the same layers go to docs/sites/<key>/ and the 36-point check is left out."""
+    global LAYERS
+    LAYERS = web / "layers"
     LAYERS.mkdir(parents=True, exist_ok=True)
-    geojson_files = export_geojson()
+    geojson_files = export_geojson(web)
     res = fp.detect_flood()
     res["weak"] = fp.confidence_tiers(res) == 1
     t = res["transform"]
     cropland, _, _ = fp.read_raster("04_exposure/cropland_mask_2020.tif")
     worldcover, _, _ = fp.read_raster("04_exposure/worldcover_2020_10m.tif")
     inspector = save_inspector(res, cropland, worldcover)
-    save_landing_images(res)
+    if site is None:
+        save_landing_images(res)
 
     bounds = save_sar("sar_pre_vv", [stretch(res["pre_vv"], -25, -3)], t)
     save_sar("sar_post_vv", [stretch(res["post_vv"], -25, -3)], t)
@@ -241,8 +246,9 @@ def main() -> None:
 
     roads = gpd.read_file(fp.OUT / "exposed_roads.gpkg")
     all_roads = gpd.read_file(fp.PACK / "04_exposure" / "osm_roads.gpkg")
-    val = pd.read_csv(fp.OUT / "validation_results.csv")
-    dev = gpd.read_file(fp.PACK / "05_validation" / "dev_examples.gpkg")
+    has_check = site is None
+    val = pd.read_csv(fp.OUT / "validation_results.csv") if has_check else pd.DataFrame()
+    dev = gpd.read_file(fp.PACK / "05_validation" / "dev_examples.gpkg") if has_check else pd.DataFrame()
 
     data = dict(
         bounds=bounds,
@@ -253,8 +259,9 @@ def main() -> None:
         priority=pd.read_csv(fp.OUT / "priority_locations.csv").to_dict("records"),
         landcover=pd.read_csv(fp.OUT / "flood_by_landcover.csv").to_dict("records"),
         sensitivity=pd.read_csv(fp.OUT / "sensitivity_drop_threshold.csv").to_dict("records"),
+        site=site,
         inspector=inspector,
-        validation_report=json.loads((fp.OUT / "validation.json").read_text()),
+        validation_report=json.loads((fp.OUT / "validation.json").read_text()) if has_check else None,
         geojson_files=geojson_files,
         worldcover_classes=fp.WORLDCOVER_CLASSES,
         dev=[dict(point_id=r.point_id, label=r.label, lat=r.lat, lon=r.lon) for r in dev.itertuples()],
@@ -262,10 +269,10 @@ def main() -> None:
         exposed_roads=geojson(roads[["highway", "name", "ref", "is_drivable", "exposed_km", "geometry"]], 2.0),
         all_roads=geojson(all_roads[all_roads["highway"].isin(fp.MAJOR_ROADS)][["highway", "name", "ref", "geometry"]], 5.0),
     )
-    (DOCS / "data.js").write_text("window.FLOOD_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n")
+    (web / "data.js").write_text("window.FLOOD_DATA = " + json.dumps(data, ensure_ascii=False) + ";\n")
     sizes = {p.name: f"{p.stat().st_size / 1e6:.2f} MB" for p in sorted(LAYERS.iterdir())}
     print("geojson:", geojson_files)
-    print("layers:", sizes, "\ndata.js:", f"{(DOCS / 'data.js').stat().st_size / 1e6:.2f} MB")
+    print("layers:", sizes, "\ndata.js:", f"{(web / 'data.js').stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

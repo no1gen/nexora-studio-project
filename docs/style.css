@@ -139,3 +139,20 @@ body { background: var(--night); }
 .level { display: grid; grid-template-columns: auto 1fr auto auto; gap: 9px; align-items: center; text-align: left; background: var(--soft); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; }
 .level:hover { border-color: var(--accent); }
 .level b { font-weight: 600; } .level small { color: var(--ink-2); font-size: 11.5px; min-width: 70px; text-align: right; }
+
+/* switch between flood events */
+#siteSw { display: flex; gap: 4px; padding: 8px 8px 0; flex: none; }
+#siteSw a { flex: 1; text-align: center; padding: 7px 6px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: var(--soft); text-decoration: none; white-space: nowrap; }
+#siteSw a.on { background: var(--accent); color: #fff; }
+#siteNote { left: 50%; transform: translateX(-50%); top: 12px; padding: 7px 13px; font-size: 12.5px; white-space: nowrap; }
+#siteNote[hidden] { display: none; }
+
+/* route on dry roads */
+.place .go { display: inline-block; margin-top: 5px; font-size: 12.5px; font-weight: 600; color: var(--accent-dark); cursor: pointer; }
+.place .go:hover { text-decoration: underline; }
+.pin.start { background: var(--route); }
+#routeBox { left: 12px; top: 64px; width: 320px; padding: 12px 34px 12px 14px; font-size: 13px; line-height: 1.45; z-index: 900; }
+#routeBox[hidden] { display: none; }
+#routeBox .t { font-weight: 700; font-size: 14.5px; margin-bottom: 4px; }
+#routeBox small { display: block; margin-top: 8px; color: var(--ink-2); font-size: 11.5px; line-height: 1.4; }
+#routeBox .x { position: absolute; right: 8px; top: 6px; background: none; border: 0; font-size: 20px; line-height: 1; color: var(--ink-2); }
