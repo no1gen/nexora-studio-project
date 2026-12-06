@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirob · Field sheet</title>
+<link rel="icon" type="image/svg+xml" href="brand/mirob-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css?v=3">
+<style>
+  /* One printable page: the ranked places a field team should check, with coordinates. */
+  .sheet { max-width: 1000px; margin: 22px auto 60px; padding: clamp(18px, 3vw, 36px); background: #fff; border: 1px solid var(--line); }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 14px; }
+  h1 { margin: 0; font-size: 1.9rem; font-weight: 300; letter-spacing: -0.025em; }
+  .top p { margin: 4px 0 0; color: var(--ink-2); font-size: 13.5px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools .btn { padding: 9px 15px; font-size: 14px; border-radius: 10px; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; margin: 16px 0 6px; }
+  .facts div { border-top: 1px solid var(--line); padding-top: 8px; }
+  .facts b { display: block; font-size: 1.5rem; font-weight: 400; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .facts span { font-size: 12.5px; color: var(--ink-2); }
+  .warn { margin: 14px 0; padding: 10px 14px; border-left: 3px solid var(--brand); background: #fbf1ec; font-size: 13.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); font-weight: 600; padding: 8px 10px 6px 0; border-bottom: 1px solid var(--ink); }
+  td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  .rk { width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+  td.c { white-space: nowrap; font-size: 12.5px; } td.c a { color: var(--accent-dark); }
+  td.chk { width: 92px; } .box { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink); vertical-align: -2px; margin-right: 5px; }
+  .foot { margin-top: 16px; font-size: 12px; color: var(--ink-2); }
+  @media (max-width: 700px) { .facts { grid-template-columns: repeat(2, 1fr); row-gap: 10px; } th:nth-child(5), td.chk { display: none; } }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff !important; font-size: 11px; }
+    .nav, .tools { display: none !important; }
+    .sheet { border: 0; margin: 0; padding: 0; max-width: none; }
+    table { font-size: 10.5px; } td { padding: 5px 8px 5px 0; }
+    td.c a { color: #000; text-decoration: none; }
+    .rk, .warn { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="logo" href="index.html"><img src="brand/mirob-mark.svg" alt="" width="26" height="26">Mirob</a>
+  <nav class="nav-tabs" aria-label="Main">
+    <a href="index.html">Overview</a>
+    <a href="dashboard.html">Flood map</a>
+    <a class="on" href="field-sheet.html" aria-current="page">Field sheet</a>
+  </nav>
+</header>
+
+<main class="sheet">
+  <div class="top">
+    <div>
+      <h1>Field sheet: places to check first</h1>
+      <p>Sardoba dam breach, 1 May 2020 · water mapped from Sentinel-1 radar of 5 May 2020 · Mirob, Nexora Studio</p>
+    </div>
+    <div class="tools">
+      <button class="btn" onclick="print()">Print or save as PDF</button>
+      <button class="btn ghost" id="csv">Download CSV</button>
+    </div>
+  </div>
+  <div class="facts" id="facts"></div>
+  <p class="warn"><b>Read before going.</b> These places are <b>potentially exposed</b> to water according to a satellite image taken four days after the breach. The image cannot confirm damage, depth or a closed road, and water may have moved since. Road lines come from today's OpenStreetMap, not from May 2020.</p>
+  <table>
+    <thead><tr><th>#</th><th>What</th><th>Why it is listed</th><th>Coordinates (WGS 84)</th><th>Checked</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5">Loading the list…</td></tr></tbody>
+  </table>
+  <p class="foot">On a phone, tap the coordinates to open the place in a map app. Ranking uses road class and length inside the water, cropland area, and distance to settlements; the full rule is in the README of the repository. Contains modified Copernicus Sentinel data [2020].</p>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.FLOOD_DATA; if (!D) return;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const S = Object.fromEntries(D.summary.map((r) => [r.metric, r.value]));
+  const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
+  const whole = (v) => Math.round(v).toLocaleString('en-US');
+  document.getElementById('facts').innerHTML = [
+    [whole(S.likely_newly_flooded_area) + ' ha', 'new water'],
+    [whole(S.potentially_exposed_cropland) + ' ha', 'cropland in the water'],
+    [S.potentially_exposed_drivable_roads.toFixed(1) + ' km', 'drivable roads in the water (estimate)'],
+    [D.priority.length, 'places on this sheet'],
+  ].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  document.getElementById('rows').innerHTML = D.priority.map((p) => `<tr>
+    <td><span class="rk">${p.priority_rank}</span></td>
+    <td><b>${TYPE[p.asset_type] || esc(p.asset_type)}</b><br><span class="muted mono">${esc(p.location_id)}</span></td>
+    <td>${esc(p.priority_reason)}<br><span class="muted">Confidence: ${esc(p.confidence)}</span></td>
+    <td class="c mono"><a href="https://www.google.com/maps?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</a></td>
+    <td class="chk"><span class="box"></span>yes <span class="box"></span>no</td></tr>`).join('');
+
+  // CSV with the same rows, for a spreadsheet or a GPS app.
+  document.getElementById('csv').onclick = () => {
+    const cols = ['priority_rank', 'location_id', 'asset_type', 'lat', 'lon', 'confidence', 'priority_reason', 'notes'];
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [cols.join(','), ...D.priority.map((p) => cols.map((c) => q(p[c])).join(','))].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'mirob_priority_places.csv'; a.click();
+  };
+})();
+</script>
+</body>
+</html>

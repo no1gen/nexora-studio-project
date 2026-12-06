@@ -15,11 +15,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&display=swap">
-<link rel="stylesheet" href="base.css">
-<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css?v=3">
+<link rel="stylesheet" href="landing.css?v=3">
 </head>
-<body>
+<body class="landing">
 <header class="nav">
   <a class="logo" href="index.html">
     <img src="brand/mirob-mark.svg" alt="" width="26" height="26">
@@ -28,32 +28,89 @@
   <nav class="nav-tabs" aria-label="Main">
     <a class="on" href="index.html" aria-current="page">Overview</a>
     <a href="dashboard.html">Flood map</a>
-    <a href="#how">How it works</a>
+    <a href="field-sheet.html">Field sheet</a>
   </nav>
   <span class="nav-note">Nexora Studio · Uzspace Hackathon 2026</span>
 </header>
 
 <main>
+  <!-- ============ 1. hero: film behind, the answer in front ============ -->
   <section class="hero">
-    <div class="intro">
-      <span class="pill">Sardoba dam breach · Uzbekistan · 1 May 2020</span>
+    <video class="film" id="film" autoplay muted loop playsinline preload="metadata" poster="video/canal.jpg" aria-hidden="true">
+      <source src="video/canal.mp4" type="video/mp4">
+    </video>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="hero-in">
+      <p class="mono kicker">Sardoba dam breach · Uzbekistan · 1 May 2020</p>
       <h1>See where the water went after the dam broke</h1>
-      <p class="lead">Mirob compares two real satellite radar images and maps the new water, the fields and roads inside it, and the places to check first.</p>
+      <p class="lead">Mirob compares two real satellite radar images and maps the new water, the fields and roads inside it, and the places a field team should check first.</p>
       <div class="actions">
         <a class="btn" href="dashboard.html">Open the flood map <span aria-hidden="true">→</span></a>
+        <a class="btn glass" href="field-sheet.html">Field sheet for the response team</a>
       </div>
-      <p class="jump">Go straight to
-        <a class="chip" href="dashboard.html#compare">Before and after</a>
-        <a class="chip" href="dashboard.html#prio">Where to go first</a>
-        <a class="chip" href="dashboard.html#val">Accuracy check</a>
-      </p>
     </div>
+    <dl class="readout">
+      <div><dt>New water</dt><dd><span data-n="flood_ha" data-count>8,955</span> <small>ha</small></dd></div>
+      <div><dt>Cropland in the water</dt><dd><span data-n="crop_ha" data-count>4,555</span> <small>ha</small></dd></div>
+      <div><dt>Drivable roads in the water</dt><dd><span data-n="drv_km" data-count>28.2</span> <small>km</small></dd></div>
+      <div><dt>Places to check first</dt><dd><span data-n="places" data-count>13</span></dd></div>
+    </dl>
+    <p class="film-note mono">Background film is illustrative and AI-generated. Every map and number on this site comes from real satellite data.</p>
+  </section>
 
-    <figure class="panel viewer">
+  <!-- ============ 2. scroll story on the real radar ============ -->
+  <section class="story" id="how" data-step="0">
+    <div class="story-head">
+      <p class="mono kicker">How it works</p>
+      <h2>From two radar images to a flood map</h2>
+      <p>Scroll. The picture on the right is the real Sentinel-1 data, 20 km across.</p>
+    </div>
+    <div class="story-grid">
+      <div class="beats">
+        <article class="beat" data-tag="Before · 23 Apr 2020">
+          <span class="mono">01 · Before</span>
+          <h3>Eight days before the breach</h3>
+          <p>Radar sends its own signal and listens for the echo, so it sees through cloud and at night. Rough ground such as fields sends a lot back and looks bright.</p>
+        </article>
+        <article class="beat" data-tag="After · 5 May 2020">
+          <span class="mono">02 · After</span>
+          <h3>Four days after the breach</h3>
+          <p>Same satellite, same orbit. Smooth water reflects the signal away like a mirror, so it looks dark. A large dark zone has appeared in the east.</p>
+        </article>
+        <article class="beat" data-tag="New water · mapped">
+          <span class="mono">03 · New water</span>
+          <h3>Keep only what turned dark</h3>
+          <p>A place is marked when the signal lost at least half its power and it now looks like water in both radar channels. Rivers, canals and the reservoir, which were already water, are removed.</p>
+        </article>
+        <article class="beat" data-tag="Closer view · roads inside the water">
+          <span class="mono">04 · Impact</span>
+          <h3>Measure what is inside</h3>
+          <p>The water is laid over a cropland map and a road map. Roads are cut at the water edge and only the part inside is counted. The places with the most at stake become a ranked list for a field team.</p>
+          <a class="chip dark" href="dashboard.html#mth">Full method and settings</a>
+        </article>
+      </div>
+      <figure class="stage">
+        <div class="frame">
+          <img class="l-before" src="landing/radar_before.webp" srcset="landing/radar_before.webp 1600w, landing/radar_before@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 720px" alt="Radar image, 23 April 2020: bright fields everywhere." width="1600" height="1000">
+          <img class="l-after" src="landing/radar_after.webp" srcset="landing/radar_after.webp 1600w, landing/radar_after@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 720px" alt="Radar image, 5 May 2020: a large dark flooded area on the right." width="1600" height="1000" loading="lazy">
+          <img class="l-water" src="landing/flood.webp" alt="" width="1600" height="1000" loading="lazy">
+          <img class="l-roads" src="landing/step3_roads.webp" alt="Closer view: flood water in blue and the roads inside it in red." width="1200" height="750" loading="lazy">
+          <span class="tag l" id="stageTag">Before · 23 Apr 2020</span>
+          <span class="scale" aria-hidden="true">5 km</span>
+        </div>
+        <ol class="rail mono" aria-hidden="true"><li>Before</li><li>After</li><li>New water</li><li>Impact</li></ol>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 3. try it yourself ============ -->
+  <section class="block wrap reveal" id="compare">
+    <div class="head"><h2>Check it with your own eyes</h2><p>Drag across the picture. Dark is water, bright is land.</p></div>
+    <figure class="viewer">
       <div class="cmp" id="cmp" style="--x: 46%">
-        <img src="landing/radar_after.webp" srcset="landing/radar_after.webp 1600w, landing/radar_after@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 640px" alt="Radar image, 5 May 2020: a large dark flooded area on the right." width="1600" height="1000">
-        <img class="water" src="landing/flood.webp" srcset="landing/flood.webp 1600w, landing/flood@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 640px" alt="" width="1600" height="1000">
-        <img class="top" src="landing/radar_before.webp" srcset="landing/radar_before.webp 1600w, landing/radar_before@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 640px" alt="Radar image, 23 April 2020: bright fields everywhere." width="1600" height="1000">
+        <img src="landing/radar_after.webp" srcset="landing/radar_after.webp 1600w, landing/radar_after@2x.webp 3200w" sizes="(max-width: 1240px) 100vw, 1160px" alt="Radar image, 5 May 2020." width="1600" height="1000" loading="lazy">
+        <img class="water" src="landing/flood.webp" srcset="landing/flood.webp 1600w, landing/flood@2x.webp 3200w" sizes="(max-width: 1240px) 100vw, 1160px" alt="" width="1600" height="1000" loading="lazy">
+        <img class="top" src="landing/radar_before.webp" srcset="landing/radar_before.webp 1600w, landing/radar_before@2x.webp 3200w" sizes="(max-width: 1240px) 100vw, 1160px" alt="Radar image, 23 April 2020." width="1600" height="1000" loading="lazy">
         <span class="tag l">Before · 23 Apr 2020</span>
         <span class="tag r">After · 5 May 2020</span>
         <span class="scale" aria-hidden="true">5 km</span>
@@ -61,70 +118,77 @@
         <input type="range" min="0" max="100" value="46" step="0.5" aria-label="Slide to compare the radar image before and after the breach">
       </div>
       <figcaption>
-        <span>Drag across the picture. Dark is water, bright is land.</span>
         <label class="switch"><input type="checkbox" id="showWater" checked> Show mapped water</label>
+        <a class="chip" href="dashboard.html#compare">Do the same on the full map</a>
       </figcaption>
     </figure>
   </section>
 
-  <section class="block" id="reached">
+  <!-- ============ 4. what the flood reached ============ -->
+  <section class="block wrap reveal" id="reached">
     <div class="head"><h2>What the flood reached</h2><p>Inside the study area, four days after the breach.</p></div>
-    <div class="stats">
-      <div class="panel stat"><b><span data-n="flood_ha">8,955</span><small>ha</small></b><h3>New water</h3><p><span data-n="flood_pct">10</span>% of the study area</p></div>
-      <div class="panel stat"><b><span data-n="crop_ha">4,555</span><small>ha</small></b><h3>Cropland in the water</h3><p>ESA WorldCover 2020</p></div>
-      <div class="panel stat"><b><span data-n="drv_km">28.2</span><small>km</small></b><h3>Drivable roads in the water</h3><p>Estimate: road map is current</p></div>
-      <div class="panel stat"><b><span data-n="all_km">71.1</span><small>km</small></b><h3>All roads in the water</h3><p>Includes field tracks and paths</p></div>
+    <div class="ledger">
+      <div class="row">
+        <b><span data-n="flood_ha">8,955</span><small>ha</small></b>
+        <div><h3>New water</h3><p><span data-n="flood_pct">10</span>% of the study area</p></div>
+        <i class="share" data-share="flood_pct" style="--c: var(--water)"><i></i></i>
+      </div>
+      <div class="row">
+        <b><span data-n="crop_ha">4,555</span><small>ha</small></b>
+        <div><h3>Cropland in the water</h3><p><span data-n="crop_pct">7.1</span>% of all cropland here · ESA WorldCover 2020</p></div>
+        <i class="share" data-share="crop_pct" style="--c: var(--crop)"><i></i></i>
+      </div>
+      <div class="row">
+        <b><span data-n="drv_km">28.2</span><small>km</small></b>
+        <div><h3>Drivable roads in the water</h3><p><span data-n="drv_pct">5.0</span>% of drivable roads · estimate, the road map is current</p></div>
+        <i class="share" data-share="drv_pct" style="--c: var(--road)"><i></i></i>
+      </div>
+      <div class="row">
+        <b><span data-n="all_km">71.1</span><small>km</small></b>
+        <div><h3>All mapped roads in the water</h3><p><span data-n="all_pct">8.5</span>% · includes field tracks and paths</p></div>
+        <i class="share" data-share="all_pct" style="--c: var(--road)"><i></i></i>
+      </div>
     </div>
-    <p class="note">These are fields and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage or a closed road.</p>
+    <p class="note">Each bar shows the share of its own total, on a scale from 0 to 15%. These are fields and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage or a closed road.</p>
   </section>
 
-  <section class="block" id="how">
-    <div class="head"><h2>How it works</h2><p>Three steps, all on real Sentinel-1 radar data. No knowledge of radar needed.</p></div>
-    <div class="steps">
-      <article class="panel step">
-        <div class="shot"><img src="landing/step1_compare.webp" alt="Radar image split in two: before on the left, after on the right." width="1200" height="750" loading="lazy"><span class="tag">Step 1</span></div>
-        <h3>Compare two radar images</h3>
-        <p>Same satellite, same orbit, 23 April and 5 May 2020. Where the signal fell by half or more, something changed on the ground.</p>
-      </article>
-      <article class="panel step">
-        <div class="shot"><img src="landing/step2_water.webp" alt="Radar image with the mapped new water in blue." width="1200" height="750" loading="lazy"><span class="tag">Step 2</span></div>
-        <h3>Keep only new water</h3>
-        <p>The place must look like water afterwards, in both radar channels. Rivers, canals and the reservoir are removed.</p>
-      </article>
-      <article class="panel step">
-        <div class="shot"><img src="landing/step3_roads.webp" alt="Closer view: flood water in blue and the roads inside it in red." width="1200" height="750" loading="lazy"><span class="tag">Step 3</span></div>
-        <h3>Measure what is inside</h3>
-        <p>The water is laid over a cropland map and a road map. Roads are cut at the water edge and only the part inside is counted.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="block" id="sure">
-    <div class="panel sure">
+  <!-- ============ 5. how sure ============ -->
+  <section class="block wrap reveal" id="sure">
+    <div class="sure">
       <div>
         <h2>How sure are we?</h2>
         <p class="lead">The map is cautious. In our check it never called dry land flooded, and it missed some water.</p>
-        <p>The organisers supplied 36 points where a second satellite shows whether there was water. We compared our map with them after the method was fixed. This is a check of 36 points, not an accuracy score for the whole map.</p>
+        <p>The organisers supplied 36 points where a second satellite shows whether there was water. We compared our map with them after the method was fixed. Each dot is one point. This is a check of 36 points, not an accuracy score for the whole map.</p>
         <a class="chip" href="dashboard.html#val">See every point on the map</a>
       </div>
-      <ul class="tally">
-        <li><b data-n="tp">9</b><span>flooded points found</span></li>
-        <li><b data-n="fn">5</b><span>flooded points missed</span></li>
-        <li><b data-n="fp">0</b><span>false alarms</span></li>
-        <li><b data-n="tn">14</b><span>dry points, correct</span></li>
-        <li><b data-n="un">8</b><span>reference itself unsure</span></li>
-      </ul>
+      <div>
+        <div class="dots" id="dots" role="img" aria-label="36 reference points coloured by result"></div>
+        <ul class="key">
+          <li><i style="background: var(--tp)"></i><b data-n="tp">9</b> flooded, found</li>
+          <li><i style="background: var(--fn)"></i><b data-n="fn">5</b> flooded, missed</li>
+          <li><i style="background: var(--fp)"></i><b data-n="fp">0</b> false alarms</li>
+          <li><i style="background: var(--tn)"></i><b data-n="tn">14</b> dry, correct</li>
+          <li><i style="background: var(--un)"></i><b data-n="un">8</b> reference itself unsure</li>
+        </ul>
+      </div>
     </div>
   </section>
 
-  <section class="block">
-    <div class="panel tool">
-      <div class="text">
-        <h2>The flood map</h2>
-        <p>Switch between the flood map and the raw radar images. Click any point to see why it was, or was not, marked as water. Read the ranked list of <span data-n="places">13</span> places to inspect, and download every layer.</p>
-        <a class="btn" href="dashboard.html">Open the flood map <span aria-hidden="true">→</span></a>
+  <!-- ============ 6. what to do with it ============ -->
+  <section class="block wrap reveal" id="field">
+    <div class="head"><h2>Where a team should go first</h2><p><span data-n="places">13</span> places, ranked by what is at stake.</p></div>
+    <div class="field">
+      <ol class="places" id="topPlaces">
+        <li><span class="rk">1</span><div><b>Road</b><p>Open the flood map to see the ranked list.</p></div></li>
+      </ol>
+      <div class="field-side">
+        <a class="preview" href="dashboard.html#prio"><img src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 900px) 100vw, 560px" alt="Screenshot of the Mirob flood map: satellite background, new water in blue, numbered priority places." width="1440" height="900" loading="lazy"></a>
+        <div class="actions">
+          <a class="btn" href="field-sheet.html">Print the field sheet</a>
+          <a class="btn ghost" href="dashboard.html#prio">See them on the map</a>
+        </div>
+        <p class="note">The field sheet is one page: every place with its coordinates, the reason it is listed and a link that opens it in a phone map.</p>
       </div>
-      <a class="preview" href="dashboard.html"><img src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 900px) 100vw, 640px" alt="Screenshot of the Mirob flood map: satellite background, new water in blue, numbered priority places." width="1440" height="900" loading="lazy"></a>
     </div>
   </section>
 </main>
@@ -132,11 +196,11 @@
 <footer>
   <p><b>Mirob</b> by Nexora Studio · Uzspace Hackathon 2026 · Challenge 1: Flood Impact Analysis · <a href="https://github.com/no1gen/sardoba-flood-impact">Code and method on GitHub</a></p>
   <p>A <i>mirob</i> is the person in a Central Asian village who shares out irrigation water and knows where it flows.</p>
-  <p>Contains modified Copernicus Sentinel data [2020] · ESA WorldCover 2020 · EC JRC Global Surface Water · OpenStreetMap contributors. Pictures on this page are the same radar data, noise-filtered and resampled for display; all measurements use the original 10 m grid.</p>
-  <p>The Mirob logo mark was generated with an AI image model (Higgsfield, Recraft V4.1). No satellite image or map on this site is AI-generated.</p>
+  <p>Contains modified Copernicus Sentinel data [2020] · ESA WorldCover 2020 · EC JRC Global Surface Water · OpenStreetMap contributors. Radar pictures on this page are the same data, noise-filtered and resampled for display; all measurements use the original 10 m grid.</p>
+  <p>AI disclosure: the background film at the top of this page (Higgsfield, Seedance 2.5) and the Mirob logo mark (Higgsfield, Recraft V4.1) were generated with AI. The film is illustrative and does not show the Sardoba event. No satellite image, map or number on this site is AI-generated.</p>
 </footer>
 
 <script src="data.js"></script>
-<script src="landing.js"></script>
+<script src="landing.js?v=3"></script>
 </body>
 </html>

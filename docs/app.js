@@ -35,7 +35,7 @@ const LAY = {
   roadsDrv: { name: 'Drivable roads in the water', sw: '--road', cls: 'line', on: true, layer: roadLayer(true) },
   roadsOther: { name: 'Other roads in the water (tracks, paths)', sw: '', cls: 'dash', on: true, layer: roadLayer(false) },
   prio: { name: 'Places to check first', sw: '--brand', cls: 'dot', on: true, layer: L.layerGroup(D.priority.map(p => (prioM[p.location_id] = L.marker([p.lat, p.lon], { pane: 'pts', icon: L.divIcon({ className: '', html: `<div class="pin">${p.priority_rank}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
-      .bindPopup(`<b>#${p.priority_rank} · ${esc(p.asset_type.replace('_', ' '))}</b><br>${esc(p.priority_reason)}<br><span class="muted">Confidence: ${esc(p.confidence)} · ${esc(p.location_id)} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span>`)))) },
+      .bindPopup(`<b>#${p.priority_rank} · ${esc(p.asset_type.replace('_', ' '))}</b><br>${esc(p.priority_reason)}<br><span class="muted">Confidence: ${esc(p.confidence)} · ${esc(p.location_id)} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</span><br><a href="https://www.google.com/maps?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Open in a phone map ↗</a>`)))) },
   perm: { name: 'Water that was already there', sw: '--perm', on: true, layer: img('permanent_water.png', 0.9) },
   aoi: { name: 'Study area', sw: '', cls: 'aoi', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2.2, fill: false, dashArray: '7 6' } }) },
   val: { name: '36 check points', sw: '--tp', cls: 'dot', on: false, more: true, layer: L.layerGroup(D.validation.map(v => (valM[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 8, color: '#fff', weight: 2, fillColor: css(CAT[v.category][1]), fillOpacity: 1 })
@@ -164,6 +164,7 @@ $('ov').innerHTML = `<h2>What the flood reached</h2><p class="muted">Inside the 
 
 const TYPE = { road: 'Road', cropland: 'Cropland', settlement_edge: 'Settlement at the water edge', mixed: 'Unsure zone' };
 $('prio').innerHTML = `<h2>Where to go first</h2><p class="muted">${D.priority.length} places ranked for field checks. Click one to see it on the map.</p>
+  <p><a class="chip" href="field-sheet.html">Printable field sheet with coordinates</a></p>
   ${D.priority.map(p => `<button class="place" data-prio="${esc(p.location_id)}"><span class="rk">${p.priority_rank}</span><span><div class="t">${TYPE[p.asset_type] || esc(p.asset_type)}</div><div class="d">${esc(p.priority_reason)}</div><div class="d">Confidence: ${esc(p.confidence)}</div></span></button>`).join('')}`;
 
 const n = (c) => D.validation.filter(v => v.category === c).length;

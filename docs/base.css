@@ -1,5 +1,5 @@
 /* Shared look of the landing page and the flood map: soft gridded background, white rounded
-   panels, one typeface (Manrope), one accent colour (the blue used for water). */
+   panels, one typeface (Manrope), one accent colour (burnt orange; blue means water only). */
 :root {
   --bg: #f1f4f6;
   --grid: rgba(22, 30, 40, 0.045);
@@ -9,9 +9,9 @@
   --ink-3: #7c8793;
   --line: #e2e7ec;
   --soft: #f3f6f8;
-  --accent: #1c74d9;        /* links, buttons, current tab */
-  --accent-dark: #145db3;
-  --accent-soft: #e4effc;
+  --accent: #c2491f;        /* links, buttons, current tab: burnt orange; blue is kept for water */
+  --accent-dark: #9c3814;
+  --accent-soft: #fbe9e1;
   --water: #1e90ff; --crop: #a4d400; --perm: #2654c4; --unc: #f2c200; --road: #e5262b; --brand: #d2542a;
   --tp: #1f9d55; --fn: #e5262b; --fp: #b833c9; --tn: #8a94a6; --un: #d9a400;
   --radius: 20px;
