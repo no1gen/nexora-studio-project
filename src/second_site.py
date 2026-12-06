@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "data" / "site2_sindh_2022_pack"
 CRS = "EPSG:32642"
 # 30 km x 30 km, 10 m pixels. Lower-left corner chosen so the area sits between Mehar and K. N. Shah.
-X0, Y0, SIZE_M, PIXEL = 464000.0, 2990000.0, 30000.0, 10.0
+X0, Y0, SIZE_M, PIXEL = 366000.0, 2990000.0, 30000.0, 10.0
 SCENES = {"pre": "2022-08-06", "post": "2022-08-30"}
 ORBIT = 78
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"

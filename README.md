@@ -24,7 +24,7 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 | **Confidence levels and ranges** | Every number now has a range. The flood map is unchanged (8,954.9 ha, confident level). Two lower levels are shown but never counted: *probable* (only one radar channel passes, 896.7 ha) and *weak signal* (both channels fell by 2 to 3 dB, 1,825.5 ha). Range of new water: 6,363.5 ha (stricter -4 dB rule) to 11,677.1 ha (all three levels). | `outputs/confidence_ranges.csv`, `outputs/flood_confidence.tif`, Overview tab |
 | **Route on dry roads** | For each priority place: the usual way from the largest town, and the way that uses only road pieces outside the mapped water, with the extra kilometres. The start pin can be dragged. | `src/access_routes.py`, `outputs/priority_access.csv`, Priorities tab |
 | **Three languages** | English, Russian, Uzbek, switch in the top bar. | `src/i18n_words.py`, `docs/i18n*.js` |
-| **Second site** | The same code run on another flood, built from open data only: Sindh, Pakistan, August 2022. Not validated (no reference points). | `src/second_site.py`, `src/run_site.py`, switch above the tabs |
+| **Second site (in progress)** | Scripts to run the same code on another flood from open data only: Sindh, Pakistan, August 2022. Not yet shown on the site. Not validated (no reference points). | `src/second_site.py`, `src/run_site.py` |
 
 Rules we kept while adding these:
 
