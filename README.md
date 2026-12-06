@@ -12,8 +12,8 @@ Uzspace Hackathon 2026, **Challenge 1: Flood Impact Analysis - Flood Extent and 
 | Member | Role | Responsible for |
 |---|---|---|
 | Mahmud Nasriddinov | `Team Lead` | `coordination` `planning` `submission` |
-| Muhammadali Abdurakhmanov | `Developer` | `SAR change detection` `pipeline` `web map` |
-| Nizom Abdurakhimov | `Developer` | `exposure analysis` `roads and cropland` `outputs` |
+| Muhammadali Abdurakhmanov | `Lead Developer` | `backend` `pipeline code` `SAR change detection` `web map` |
+| Nizom Abdurakhimov | `Assistant Developer` | `exposure of roads and cropland` `outputs` |
 | Bahodir Toshtemirov | `Assistant Developer` | `validation` `testing` `reproducibility` |
 | Khayrullo Nurakhmadov | `Presenter` | `MVP video` `presentation` `Q&A` |
 
