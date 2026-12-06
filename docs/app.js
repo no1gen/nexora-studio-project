@@ -70,7 +70,7 @@ const LAY = {
   roadsAll: { name: 'Main road network', sw: '--ink-2', cls: 'line', on: false, more: true, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
 };
 const VIEWS = { flood: 'Flood map', pre: 'Before', post: 'After', swipe: 'Compare' };
-const state = { view: 'flood', base: 'Satellite' };
+const state = { view: 'flood', base: 'Dark' };
 const sw = (k) => `<span class="sw ${LAY[k].cls || ''}" style="background:var(${LAY[k].sw || '--ink'})"></span>`;
 
 // drag handle that splits the before and after images
