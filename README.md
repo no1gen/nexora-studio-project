@@ -213,6 +213,7 @@ Significant AI-assisted components, disclosed as the rules require:
 
 - **Code.** The Python scripts (`download_data.py`, `run_all.py`, `src/*.py`) and the website (`docs/*.html`, `*.css`, `*.js`) were written with an AI coding assistant (Claude Code) under the team's direction.
 - **Logo.** The Mirob logo mark was generated with an AI image model (Higgsfield, Recraft V4.1). The untouched output is kept as `docs/brand/mirob-mark.original.svg`.
+- **Video narration.** The voice in the MVP video is an AI voice (ElevenLabs) reading a script written for the team; the slides and the video were assembled with the same AI coding assistant. Everything shown on screen is the real prototype and real Sentinel-1 imagery.
 - **Text.** The first draft of this README was AI-assisted and then edited by the team.
 - **Not AI-generated:** the satellite data, reference layers and validation labels (all from the organisers' data pack), every satellite picture and map on the website, and every number in `outputs/`, which is computed by the pipeline from that data and can be reproduced with the commands above. No AI upscaling or image generation was applied to any satellite image.
 
