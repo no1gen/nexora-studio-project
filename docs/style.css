@@ -95,3 +95,14 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; b
   #mapwrap { height: 64vh; margin-bottom: 12px; } #side { overflow: visible; } .pane { overflow: visible; }
   #hint { display: none; } #views button { padding: 7px 9px; font-size: 13px; }
 }
+
+/* inside the landing page the map is shown in a frame, without its own top bar */
+.embed .nav { display: none; }
+.embed .stage { padding: 10px; }
+
+/* motion, same easing as the landing page */
+.place, .tabs button, #views button, #layersBtn { transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease); }
+.place:hover { transform: translateX(3px); }
+/* same dark ground as the landing page sections; the panels stay white for projectors */
+body { background: var(--night); }
+.panel { border-color: transparent; box-shadow: none; }

@@ -16,11 +16,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="base.css?v=3">
-<link rel="stylesheet" href="landing.css?v=3">
+<link rel="stylesheet" href="base.css?v=13">
+<link rel="stylesheet" href="landing.css?v=13">
 </head>
 <body class="landing">
-<header class="nav">
+<header class="nav top" id="nav">
   <a class="logo" href="index.html">
     <img src="brand/mirob-mark.svg" alt="" width="26" height="26">
     Mirob
@@ -30,14 +30,14 @@
     <a href="dashboard.html">Flood map</a>
     <a href="field-sheet.html">Field sheet</a>
   </nav>
-  <span class="nav-note">Nexora Studio · Uzspace Hackathon 2026</span>
+  <a class="btn nav-cta" href="dashboard.html" target="_blank" rel="noopener">Open the flood map <span class="arr" aria-hidden="true">→</span></a>
 </header>
 
 <main>
   <!-- ============ 1. hero: film behind, the answer in front ============ -->
   <section class="hero">
-    <video class="film" id="film" autoplay muted loop playsinline preload="metadata" poster="video/canal.jpg" aria-hidden="true">
-      <source src="video/canal.mp4" type="video/mp4">
+    <video class="film" id="film" autoplay muted loop playsinline preload="metadata" poster="video/flood.jpg" aria-hidden="true">
+      <source src="video/flood.mp4" type="video/mp4">
     </video>
     <div class="scrim" aria-hidden="true"></div>
     <div class="hero-in">
@@ -45,25 +45,19 @@
       <h1>See where the water went after the dam broke</h1>
       <p class="lead">Mirob compares two real satellite radar images and maps the new water, the fields and roads inside it, and the places a field team should check first.</p>
       <div class="actions">
-        <a class="btn" href="dashboard.html">Open the flood map <span aria-hidden="true">→</span></a>
+        <a class="btn" href="dashboard.html" target="_blank" rel="noopener">Open the flood map <span class="arr" aria-hidden="true">→</span></a>
         <a class="btn glass" href="field-sheet.html">Field sheet for the response team</a>
       </div>
     </div>
-    <dl class="readout">
-      <div><dt>New water</dt><dd><span data-n="flood_ha" data-count>8,955</span> <small>ha</small></dd></div>
-      <div><dt>Cropland in the water</dt><dd><span data-n="crop_ha" data-count>4,555</span> <small>ha</small></dd></div>
-      <div><dt>Drivable roads in the water</dt><dd><span data-n="drv_km" data-count>28.2</span> <small>km</small></dd></div>
-      <div><dt>Places to check first</dt><dd><span data-n="places" data-count>13</span></dd></div>
-    </dl>
     <p class="film-note mono">Background film is illustrative and AI-generated. Every map and number on this site comes from real satellite data.</p>
   </section>
 
   <!-- ============ 2. scroll story on the real radar ============ -->
   <section class="story" id="how" data-step="0">
-    <div class="story-head">
+    <div class="story-head reveal">
       <p class="mono kicker">How it works</p>
       <h2>From two radar images to a flood map</h2>
-      <p>Scroll. The picture on the right is the real Sentinel-1 data, 20 km across.</p>
+      <p>Scroll slowly. The picture follows your scroll and shows the real Sentinel-1 data, 20 km across.</p>
     </div>
     <div class="story-grid">
       <div class="beats">
@@ -86,19 +80,26 @@
           <span class="mono">04 · Impact</span>
           <h3>Measure what is inside</h3>
           <p>The water is laid over a cropland map and a road map. Roads are cut at the water edge and only the part inside is counted. The places with the most at stake become a ranked list for a field team.</p>
+        </article>
+        <article class="beat" data-tag="The flood map · ranked places">
+          <span class="mono">05 · Decision</span>
+          <h3>Turn it into a list someone can act on</h3>
+          <p>Everything goes into one map: the water, the fields and roads inside it, and numbered places ranked for a field team. Each place has a reason and coordinates.</p>
           <a class="chip dark" href="dashboard.html#mth">Full method and settings</a>
         </article>
       </div>
       <figure class="stage">
         <div class="frame">
-          <img class="l-before" src="landing/radar_before.webp" srcset="landing/radar_before.webp 1600w, landing/radar_before@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 720px" alt="Radar image, 23 April 2020: bright fields everywhere." width="1600" height="1000">
-          <img class="l-after" src="landing/radar_after.webp" srcset="landing/radar_after.webp 1600w, landing/radar_after@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 720px" alt="Radar image, 5 May 2020: a large dark flooded area on the right." width="1600" height="1000" loading="lazy">
-          <img class="l-water" src="landing/flood.webp" alt="" width="1600" height="1000" loading="lazy">
-          <img class="l-roads" src="landing/step3_roads.webp" alt="Closer view: flood water in blue and the roads inside it in red." width="1200" height="750" loading="lazy">
+          <img class="l-before" src="landing/radar_before.webp" srcset="landing/radar_before.webp 1600w, landing/radar_before@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 1700px" alt="Radar image, 23 April 2020: bright fields everywhere." width="1600" height="1000">
+          <img class="l-after" src="landing/radar_after.webp" srcset="landing/radar_after.webp 1600w, landing/radar_after@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 1700px" alt="Radar image, 5 May 2020: a large dark flooded area on the right." width="1600" height="1000" loading="lazy">
+          <img class="l-water" src="landing/flood.webp" srcset="landing/flood.webp 1600w, landing/flood@2x.webp 3200w" sizes="(max-width: 900px) 100vw, 1700px" alt="" width="1600" height="1000" loading="lazy">
+          <img class="l-roads" src="landing/step3_roads.webp" srcset="landing/step3_roads.webp 1200w, landing/step3_roads@2x.webp 2400w" sizes="(max-width: 900px) 100vw, 1700px" alt="Closer view: flood water in blue and the roads inside it in red." width="1200" height="750" loading="lazy">
+          <img class="l-dash" src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 900px) 100vw, 1700px" alt="The Mirob flood map with numbered priority places." width="1440" height="900" loading="lazy">
+          <i class="scan" aria-hidden="true"></i>
           <span class="tag l" id="stageTag">Before · 23 Apr 2020</span>
           <span class="scale" aria-hidden="true">5 km</span>
         </div>
-        <ol class="rail mono" aria-hidden="true"><li>Before</li><li>After</li><li>New water</li><li>Impact</li></ol>
+        <ol class="rail mono" aria-hidden="true"><li>Before</li><li>After</li><li>New water</li><li>Impact</li><li>Decision</li></ol>
       </figure>
     </div>
   </section>
@@ -119,70 +120,19 @@
       </div>
       <figcaption>
         <label class="switch"><input type="checkbox" id="showWater" checked> Show mapped water</label>
-        <a class="chip" href="dashboard.html#compare">Do the same on the full map</a>
+        <span class="chips"><a class="chip" href="dashboard.html#compare" target="_blank" rel="noopener">Do the same on the full map</a> <a class="chip" href="dashboard.html#val" target="_blank" rel="noopener">How the map was checked</a></span>
       </figcaption>
     </figure>
-  </section>
-
-  <!-- ============ 4. what the flood reached ============ -->
-  <section class="block wrap reveal" id="reached">
-    <div class="head"><h2>What the flood reached</h2><p>Inside the study area, four days after the breach.</p></div>
-    <div class="ledger">
-      <div class="row">
-        <b><span data-n="flood_ha">8,955</span><small>ha</small></b>
-        <div><h3>New water</h3><p><span data-n="flood_pct">10</span>% of the study area</p></div>
-        <i class="share" data-share="flood_pct" style="--c: var(--water)"><i></i></i>
-      </div>
-      <div class="row">
-        <b><span data-n="crop_ha">4,555</span><small>ha</small></b>
-        <div><h3>Cropland in the water</h3><p><span data-n="crop_pct">7.1</span>% of all cropland here · ESA WorldCover 2020</p></div>
-        <i class="share" data-share="crop_pct" style="--c: var(--crop)"><i></i></i>
-      </div>
-      <div class="row">
-        <b><span data-n="drv_km">28.2</span><small>km</small></b>
-        <div><h3>Drivable roads in the water</h3><p><span data-n="drv_pct">5.0</span>% of drivable roads · estimate, the road map is current</p></div>
-        <i class="share" data-share="drv_pct" style="--c: var(--road)"><i></i></i>
-      </div>
-      <div class="row">
-        <b><span data-n="all_km">71.1</span><small>km</small></b>
-        <div><h3>All mapped roads in the water</h3><p><span data-n="all_pct">8.5</span>% · includes field tracks and paths</p></div>
-        <i class="share" data-share="all_pct" style="--c: var(--road)"><i></i></i>
-      </div>
-    </div>
-    <p class="note">Each bar shows the share of its own total, on a scale from 0 to 15%. These are fields and roads <b>potentially exposed</b> to water. A satellite cannot confirm damage or a closed road.</p>
-  </section>
-
-  <!-- ============ 5. how sure ============ -->
-  <section class="block wrap reveal" id="sure">
-    <div class="sure">
-      <div>
-        <h2>How sure are we?</h2>
-        <p class="lead">The map is cautious. In our check it never called dry land flooded, and it missed some water.</p>
-        <p>The organisers supplied 36 points where a second satellite shows whether there was water. We compared our map with them after the method was fixed. Each dot is one point. This is a check of 36 points, not an accuracy score for the whole map.</p>
-        <a class="chip" href="dashboard.html#val">See every point on the map</a>
-      </div>
-      <div>
-        <div class="dots" id="dots" role="img" aria-label="36 reference points coloured by result"></div>
-        <ul class="key">
-          <li><i style="background: var(--tp)"></i><b data-n="tp">9</b> flooded, found</li>
-          <li><i style="background: var(--fn)"></i><b data-n="fn">5</b> flooded, missed</li>
-          <li><i style="background: var(--fp)"></i><b data-n="fp">0</b> false alarms</li>
-          <li><i style="background: var(--tn)"></i><b data-n="tn">14</b> dry, correct</li>
-          <li><i style="background: var(--un)"></i><b data-n="un">8</b> reference itself unsure</li>
-        </ul>
-      </div>
-    </div>
   </section>
 
   <!-- ============ 6. what to do with it ============ -->
   <section class="block wrap reveal" id="field">
     <div class="head"><h2>Where a team should go first</h2><p><span data-n="places">13</span> places, ranked by what is at stake.</p></div>
     <div class="field">
-      <ol class="places" id="topPlaces">
+      <ol class="places" id="topPlaces" data-stagger>
         <li><span class="rk">1</span><div><b>Road</b><p>Open the flood map to see the ranked list.</p></div></li>
       </ol>
       <div class="field-side">
-        <a class="preview" href="dashboard.html#prio"><img src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 900px) 100vw, 560px" alt="Screenshot of the Mirob flood map: satellite background, new water in blue, numbered priority places." width="1440" height="900" loading="lazy"></a>
         <div class="actions">
           <a class="btn" href="field-sheet.html">Print the field sheet</a>
           <a class="btn ghost" href="dashboard.html#prio">See them on the map</a>
@@ -191,16 +141,42 @@
       </div>
     </div>
   </section>
+
+  <!-- ============ film band ============ -->
+  <section class="band" id="band">
+    <video autoplay muted loop playsinline preload="none" poster="video/canal.jpg" aria-hidden="true"><source src="video/canal.mp4" type="video/mp4"></video>
+    <div class="reveal">
+      <blockquote>A mirob is the one who knows where the water flows.</blockquote>
+      <p class="mono">Central Asian word for the village water master · illustrative AI-generated film</p>
+    </div>
+  </section>
+
+  <!-- ============ 7. the tool itself ============ -->
+  <section class="toolwrap" id="tool">
+    <div class="tool-head reveal">
+      <div>
+        <p class="mono kicker">The tool</p>
+        <h2>Now use it yourself</h2>
+        <p>Switch between the flood map and the raw radar. Click any point to see why it was, or was not, marked as water. The map opens in its own window.</p>
+      </div>
+      <a class="btn" href="dashboard.html" target="_blank" rel="noopener">Open the flood map <span class="arr" aria-hidden="true">→</span></a>
+    </div>
+    <a class="embed reveal" href="dashboard.html" target="_blank" rel="noopener" aria-label="Open the flood map in a new window">
+      <div class="chrome mono" aria-hidden="true"><i></i><i></i><i></i><span>Mirob · Flood map</span></div>
+      <img src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 1240px) 100vw, 1240px" alt="Screenshot of the Mirob flood map." width="1440" height="900" loading="lazy">
+      <span class="embed-go"><span class="btn">Open in a new window <span class="arr" aria-hidden="true">→</span></span></span>
+    </a>
+  </section>
 </main>
 
 <footer>
   <p><b>Mirob</b> by Nexora Studio · Uzspace Hackathon 2026 · Challenge 1: Flood Impact Analysis · <a href="https://github.com/no1gen/sardoba-flood-impact">Code and method on GitHub</a></p>
   <p>A <i>mirob</i> is the person in a Central Asian village who shares out irrigation water and knows where it flows.</p>
   <p>Contains modified Copernicus Sentinel data [2020] · ESA WorldCover 2020 · EC JRC Global Surface Water · OpenStreetMap contributors. Radar pictures on this page are the same data, noise-filtered and resampled for display; all measurements use the original 10 m grid.</p>
-  <p>AI disclosure: the background film at the top of this page (Higgsfield, Seedance 2.5) and the Mirob logo mark (Higgsfield, Recraft V4.1) were generated with AI. The film is illustrative and does not show the Sardoba event. No satellite image, map or number on this site is AI-generated.</p>
+  <p>AI disclosure: the two background films on this page (Higgsfield, Seedance 2.5) and the Mirob logo mark (Higgsfield, Recraft V4.1) were generated with AI. The films are illustrative and do not show the Sardoba event. No satellite image, map or number on this site is AI-generated.</p>
 </footer>
 
 <script src="data.js"></script>
-<script src="landing.js?v=3"></script>
+<script src="landing.js?v=13"></script>
 </body>
 </html>

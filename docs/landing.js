@@ -34,7 +34,8 @@
     // One dot per reference point, grouped by result.
     const COL = { correctly_detected_flooding: '--tp', missed_flooding: '--fn', false_positives: '--fp', correctly_non_flooded: '--tn', uncertain_cases: '--un' };
     const order = Object.keys(COL);
-    document.getElementById('dots').innerHTML = D.validation.slice()
+    const dots = document.getElementById('dots');
+    if (dots) dots.innerHTML = D.validation.slice()
       .sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category))
       .map((v, i) => `<i style="--c: var(${COL[v.category]}); --i: ${i}" title="${esc(v.point_id)}"></i>`).join('');
 
@@ -59,22 +60,70 @@
   });
 
   // ---------------------------------------------------------------- background film
-  const film = document.getElementById('film');
+  const film = document.getElementById('film'), hero = film.closest('.hero');
   if (calm) { film.removeAttribute('autoplay'); film.pause(); }
-  else film.playbackRate = 0.8;
+  else {
+    film.playbackRate = 0.8;
+    // do not decode video nobody can see
+    new IntersectionObserver(([e]) => { e.isIntersecting ? film.play().catch(() => {}) : film.pause(); }).observe(hero);
+  }
 
-  // ---------------------------------------------------------------- scroll story
-  // The beat nearest the middle of the screen decides which radar layer is shown.
-  const story = document.getElementById('how'), beats = [...story.querySelectorAll('.beat')], tag = document.getElementById('stageTag');
-  const setStep = (i) => {
-    story.dataset.step = i; tag.textContent = beats[i].dataset.tag;
-    beats.forEach((b, j) => b.classList.toggle('on', j === i));
+  // ---------------------------------------------------------------- everything tied to scroll position
+  // One handler, one frame at a time: header state, hero drift, and the radar layers of the story.
+  const nav = document.getElementById('nav');
+  const story = document.getElementById('how'), beats = [...story.querySelectorAll('.beat')];
+  const tag = document.getElementById('stageTag'), rail = [...story.querySelectorAll('.rail li')];
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  let centers = [], heroH = 1, storyTop = 0, storyEnd = 0, bandTop = 0, bandH = 1, lastStep = -1, queued = false;
+  const band = document.getElementById('band'), bandFilm = band.querySelector('video');
+  const measure = () => {
+    centers = beats.map((b) => { const r = b.getBoundingClientRect(); return r.top + scrollY + r.height / 2; });
+    heroH = hero.offsetHeight; storyTop = story.offsetTop; storyEnd = storyTop + story.offsetHeight;
+    bandTop = band.offsetTop; bandH = band.offsetHeight;
   };
-  setStep(0);
-  const beatIO = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) setStep(beats.indexOf(e.target)); });
-  }, { rootMargin: '-48% 0px -48% 0px' });
-  beats.forEach((b) => beatIO.observe(b));
+  const frame = () => {
+    queued = false;
+    const y = scrollY, vh = innerHeight;
+    // header stays in place: clear at the very top, dark glass after
+    nav.classList.toggle('top', y < 24);
+    // hero: film grows a little and the text lifts away
+    if (!calm && y <= heroH) hero.style.setProperty('--h', (y / heroH).toFixed(3));
+    // second film drifts a little slower than the page
+    if (!calm && y + vh > bandTop && y < bandTop + bandH) band.style.setProperty('--b', (((y + vh / 2) - (bandTop + bandH / 2)) / vh).toFixed(3));
+    // story: s runs 0..4 with the scroll; each layer follows its own part of it
+    if (y + vh < storyTop || y > storyEnd) return;
+    const mid = y + vh / 2;
+    let s = 0;
+    if (mid >= centers[centers.length - 1]) s = centers.length - 1;
+    else for (let i = 0; i < centers.length - 1; i++) {
+      if (mid >= centers[i] && mid < centers[i + 1]) {
+        const t = clamp(((mid - centers[i]) / (centers[i + 1] - centers[i]) - 0.2) / 0.6);
+        s = i + t * t * (3 - 2 * t); break;
+      }
+    }
+    const st = story.style;
+    st.setProperty('--a', clamp(s).toFixed(3)); st.setProperty('--w', clamp(s - 1).toFixed(3));
+    st.setProperty('--r', clamp(s - 2).toFixed(3)); st.setProperty('--d', clamp(s - 3).toFixed(3));
+    st.setProperty('--fill', (s / (centers.length - 1)).toFixed(3));
+    const step = Math.round(s);
+    if (step !== lastStep) {
+      lastStep = step; tag.textContent = beats[step].dataset.tag;
+      beats.forEach((b, j) => b.classList.toggle('on', j === step));
+      rail.forEach((li, j) => li.classList.toggle('on', j <= step));
+    }
+  };
+  const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+  measure(); frame();
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { measure(); onScroll(); });
+  addEventListener('load', () => { measure(); onScroll(); });
+
+  // second film plays only while it is on screen
+  if (!calm) new IntersectionObserver(([e]) => { e.isIntersecting ? bandFilm.play().catch(() => {}) : bandFilm.pause(); }, { rootMargin: '200px' }).observe(band);
+  else { bandFilm.removeAttribute('autoplay'); bandFilm.pause(); }
+
+  // children of staggered blocks get their place in the queue
+  document.querySelectorAll('[data-stagger]').forEach((box) => [...box.children].forEach((el, i) => el.style.setProperty('--i', i)));
 
   // ---------------------------------------------------------------- reveal blocks, fill share bars
   const SHARE_MAX = 15; // percent shown by a full bar
@@ -93,6 +142,17 @@
   const cmp = document.getElementById('cmp');
   const range = cmp.querySelector('input[type=range]');
   range.addEventListener('input', () => cmp.style.setProperty('--x', range.value + '%'));
+  let touched = false; range.addEventListener('pointerdown', () => { touched = true; });
+  if (!calm) new IntersectionObserver(([e], o) => {
+    if (!e.isIntersecting) return; o.disconnect();
+    const t0 = performance.now(), dur = 2200;
+    const sway = (t) => {
+      const k = (t - t0) / dur; if (k >= 1 || touched) return;
+      const x = 46 + 20 * Math.sin(k * Math.PI * 2) * (1 - k);
+      range.value = x; cmp.style.setProperty('--x', x + '%'); requestAnimationFrame(sway);
+    };
+    requestAnimationFrame(sway);
+  }, { threshold: 0.5 }).observe(cmp);
   const water = cmp.querySelector('.water');
   document.getElementById('showWater').addEventListener('change', (e) => { water.hidden = !e.target.checked; });
 })();

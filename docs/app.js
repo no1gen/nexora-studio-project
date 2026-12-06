@@ -9,7 +9,7 @@ const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 
 $('brandName').textContent = BRAND.name;
-document.title = 'Flood Impact Analysis - Nexora Studio - Uzspace Hackathon 2026';
+document.title = 'Mirob · Flood map';
 
 // ---------------------------------------------------------------- map
 const map = L.map('map', { preferCanvas: true, zoomControl: false }).fitBounds(D.bounds, { padding: [10, 10] });

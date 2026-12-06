@@ -140,9 +140,9 @@ def display_radar(db: np.ndarray, size: tuple[int, int]) -> Image.Image:
     then enlarge with Lanczos interpolation and sharpen slightly. No AI upscaling is used.
     """
     grey = np.nan_to_num(np.clip((db + 25.0) / 22.0, 0.0, 1.0))
-    grey = denoise_nl_means(grey, h=0.07, patch_size=5, patch_distance=6, fast_mode=True)
+    grey = denoise_nl_means(grey, h=0.05, patch_size=5, patch_distance=6, fast_mode=True)
     picture = Image.fromarray((grey ** 0.92 * 255).astype("uint8"), "L").resize(size, Image.LANCZOS)
-    return picture.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=2))
+    return picture.filter(ImageFilter.UnsharpMask(radius=1.6, percent=120, threshold=2))
 
 
 def display_mask(mask: np.ndarray, size: tuple[int, int], rgb: tuple[int, int, int]) -> Image.Image:
@@ -172,7 +172,7 @@ def save_landing_images(res: dict) -> None:
     before, after = display_radar(res["pre_vv"][rows, cols], big), display_radar(res["post_vv"][rows, cols], big)
     water = display_mask(res["flood"][rows, cols], big, blue)
     for name, picture in (("radar_before", before), ("radar_after", after), ("flood", water)):
-        picture.save(out / f"{name}@2x.webp", quality=84, method=5)
+        picture.save(out / f"{name}@2x.webp", quality=90, method=5)
         picture.resize(small, Image.LANCZOS).save(out / f"{name}.webp", quality=84, method=5)
 
     def with_water(radar: Image.Image, mask: Image.Image) -> Image.Image:
@@ -206,6 +206,7 @@ def save_landing_images(res: dict) -> None:
     for road in roads.itertuples():
         for line in getattr(road.geometry, "geoms", [road.geometry]):
             draw.line([to_px(x, y) for x, y in line.coords], fill=red, width=8 if road.is_drivable else 3, joint="curve")
+    close.save(out / "step3_roads@2x.webp", quality=86, method=5)  # full 2400 x 1500 for large screens
     close.resize(step, Image.LANCZOS).save(out / "step3_roads.webp", quality=84, method=5)
     for old in ("flood.png",):  # replaced by the WebP versions
         (out / old).unlink(missing_ok=True)
