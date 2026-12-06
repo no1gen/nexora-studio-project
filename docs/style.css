@@ -168,3 +168,42 @@ body { background: var(--night); }
   #siteNote { bottom: 28px; white-space: normal; width: calc(100% - 24px); text-align: center; }
   #legend { display: none; }
 }
+
+/* one-button demo */
+#tour.demo { width: 340px; overflow: hidden; padding-top: 16px; animation: cardIn .45s var(--ease); }
+#tour .bar { position: absolute; left: 0; top: 0; height: 3px; width: 100%; background: var(--accent); transform-origin: left; }
+#tour.demo h3, #tour.demo p { animation: textIn .5s var(--ease); }
+#tour h3 { font-size: 17px; } #tour.demo p { font-size: 14px; line-height: 1.45; }
+body.demoing #hint { display: none; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes textIn { from { opacity: 0; transform: translateY(6px); } }
+
+/* smooth changes everywhere: pictures fade in, panels slide in, buttons ease */
+.leaflet-image-layer { animation: layerIn .7s ease-out; }
+.leaflet-mask-pane svg, .leaflet-vec-pane svg { animation: layerIn .6s ease-out; }
+@keyframes layerIn { from { opacity: 0; } }
+.pane.on { animation: paneIn .4s var(--ease); }
+@keyframes paneIn { from { opacity: 0; transform: translateY(8px); } }
+.fig, .level, .cell, .card { transition: transform .3s var(--ease), background .3s var(--ease), border-color .3s var(--ease); }
+.fig:hover, .level:hover { transform: translateY(-2px); }
+#routeBox, #layersBox:not([hidden]), #siteNote { animation: cardIn .4s var(--ease); }
+.leaflet-popup-content-wrapper { animation: cardIn .3s var(--ease); }
+#swipe { transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { .leaflet-image-layer, .pane.on, #tour.demo, #tour.demo h3, #tour.demo p, #routeBox, .leaflet-popup-content-wrapper { animation: none; } }
+@media (max-width: 760px) { #tour.demo { width: calc(100% - 24px); } }
+
+/* the demo button sits on the map, under the view buttons */
+#demoBtn { top: 58px; left: 12px; border: 0; padding: 9px 15px; font-size: 14px; font-weight: 700; color: #fff; background: var(--accent); box-shadow: 0 2px 14px rgba(194, 73, 31, .55); transition: transform .25s var(--ease), background .25s var(--ease); }
+#demoBtn:hover { transform: translateY(-1px); background: var(--accent-dark); }
+body:not(.demoing) #demoBtn { animation: invite 2.6s ease-in-out 1.2s 3; }
+@keyframes invite { 50% { box-shadow: 0 0 0 9px rgba(194, 73, 31, .22), 0 2px 14px rgba(194, 73, 31, .55); } }
+#tour, #routeBox { top: 104px; }
+/* pointer and highlight used by the demo */
+#demoHand { position: fixed; left: 0; top: 0; z-index: 5000; pointer-events: none; transition: transform .8s cubic-bezier(.4, 0, .2, 1); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); margin: -3px 0 0 -5px; }
+#demoHand[hidden] { display: none; }
+#demoHand i { position: absolute; left: -11px; top: -11px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; }
+#demoHand.tap i { animation: tap .55s ease-out; }
+@keyframes tap { from { opacity: .95; transform: scale(.4); } to { opacity: 0; transform: scale(1.9); } }
+.demo-spot { outline: 3px solid var(--accent) !important; outline-offset: 3px; border-radius: 10px; animation: spot 1.1s ease-in-out infinite; position: relative; z-index: 2; }
+@keyframes spot { 50% { outline-offset: 7px; outline-color: rgba(194, 73, 31, .45); } }
+@media (max-width: 760px) { #demoBtn { top: 100px; padding: 8px 12px; font-size: 13px; } #tour, #routeBox { top: 146px; } }

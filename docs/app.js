@@ -313,5 +313,79 @@ function showTour() {
 }
 function endTour() { $('tour').hidden = true; state.view = 'flood'; apply(); openTab('ov'); try { localStorage.setItem('tourDone', '1'); } catch (e) {} }
 $('tour').onclick = (e) => { const a = e.target.closest('[data-tour]'); if (!a) return; if (a.dataset.tour === 'next') { tourStep += 1; showTour(); } else endTour(); };
+// ---------------------------------------------------------------- one-button demo: the site shows by itself what it can do
+// Every step uses the real controls of the page (views, layers, tabs, the point inspector, the route tool).
+const sleepers = []; let demoOn = false, demoRaf = null, demoAt = 0;
+const wait = (ms) => new Promise((ok) => sleepers.push(setTimeout(ok, ms)));
+const fitAll = (d = 1.4) => map.flyToBounds(D.bounds, { padding: [10, 10], duration: d });
+const wetPlace = D.priority.find(p => p.asset_type === 'cropland') || D.priority[0];   // a point that is certainly inside mapped water
+function sweep(from, to, ms) {            // move the before/after divider smoothly
+  return new Promise((ok) => { const t0 = performance.now(); const tick = (t) => { const k = Math.min(1, (t - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    frac = from + (to - from) * e; clipSwipe(); if (k < 1 && demoOn) demoRaf = requestAnimationFrame(tick); else ok(); }; demoRaf = requestAnimationFrame(tick); });
+}
+const layersOn = (keys, on) => { keys.forEach(k => { if (LAY[k]) LAY[k].on = on; }); state.view = 'flood'; apply(); };
+// A pointer that glides to the control used in each step and pulses on it, so the visitor sees where to click.
+const hand = document.createElement('div'); hand.id = 'demoHand'; hand.hidden = true; document.body.appendChild(hand);
+hand.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.4L10.4 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg><i></i>';
+async function pointAt(target) {          // a CSS selector, an element, or [lat, lon] on the map
+  if (!demoOn) return;
+  document.querySelectorAll('.demo-spot').forEach(x => x.classList.remove('demo-spot'));
+  let x, y;
+  if (Array.isArray(target)) { const r = $('map').getBoundingClientRect(), q = map.latLngToContainerPoint(target); x = r.left + q.x; y = r.top + q.y; }
+  else { const el = typeof target === 'string' ? document.querySelector(target) : target; if (!el) return;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); await wait(250);
+    const r = el.getBoundingClientRect(); x = r.left + Math.min(r.width / 2, 90); y = r.top + r.height / 2; el.classList.add('demo-spot'); }
+  hand.hidden = false; hand.classList.remove('tap'); hand.style.transform = `translate(${x}px, ${y}px)`;
+  await wait(850); hand.classList.add('tap'); await wait(380);
+}
+const DEMO = [
+  ['Before', `Real Sentinel-1 radar, ${DAY.pre}. Bright is land, dark is water.`, 5200, async () => { openTab('ov'); fitAll(); await pointAt('#views [data-view="pre"]'); state.view = 'pre'; apply(); }],
+  ['After', `The same area on ${DAY.post}. New dark zones are water.`, 5200, async () => { await pointAt('#views [data-view="post"]'); state.view = 'post'; apply(); }],
+  ['Compare', 'This button puts the two images side by side. Drag the divider to compare them yourself.', 8000, async () => { await pointAt('#views [data-view="swipe"]'); state.view = 'swipe'; frac = 0.5; apply(); await wait(400); await pointAt('#swipe'); await sweep(0.5, 0.88, 1500); await sweep(0.88, 0.14, 2400); await sweep(0.14, 0.5, 1300); }],
+  ['The flood map', `Blue is new water: ${fmt(S.likely_newly_flooded_area)} ha. Older water, such as rivers and the reservoir, is taken out.`, 6000, async () => { await pointAt('#views [data-view="flood"]'); layersOn(['unc', 'weak', 'crop'], false); fitAll(); }],
+  ['How sure the map is', `Three levels. Only the confident one is counted; ${fmt(LV.probable)} ha of probable water and ${fmt(LV.weak_signal)} ha of weak signal are shown but left out. Click a level to see it.`, 7500, async () => { await pointAt('[data-level="unc"]'); layersOn(['unc'], true); map.flyTo([wetPlace.lat, wetPlace.lon], 12.5, { duration: 1.6 }); await pointAt('[data-level="weak"]'); layersOn(['weak'], true); }],
+  ['Ask any point why', 'Click anywhere on the map: it shows the radar signal before and after, and why the point was or was not marked.', 7500, async () => { layersOn(['unc', 'weak'], false); await wait(500); await pointAt([wetPlace.lat, wetPlace.lon]); map.fire('click', { latlng: L.latLng(wetPlace.lat, wetPlace.lon) }); }],
+  ['Roads and fields in the water', `Red lines are roads cut at the water edge: ${fmt(S.potentially_exposed_drivable_roads, 1)} km drivable. The Layers button adds cropland: ${fmt(S.potentially_exposed_cropland)} ha. Potentially exposed, not confirmed damage.`, 8000, async () => { map.closePopup(); fitAll(); await pointAt('#layersBtn'); $('layersBox').hidden = false; await wait(300); await pointAt('#layersBox [data-layer="crop"]'); layersOn(['crop'], true); await wait(2600); $('layersBox').hidden = true; }],
+  ['Where to go first', `This tab lists ${D.priority.length} places ranked for a field team, each with a reason and coordinates.`, 5600, async () => { layersOn(['crop'], false); await pointAt('.tabs [data-tab="prio"]'); openTab('prio'); }],
+  ['Open a place', 'Click a place in the list: the map flies there and explains why it is listed.', 6800, async () => { await pointAt('.place'); const p = D.priority[0], m = prioM[p.location_id]; map.flyTo(m.getLatLng(), 14, { duration: 1.6 }); await wait(1700); if (demoOn) m.openPopup(); }],
+  window.ROUTES && ['Route on dry roads', 'This link draws a way that stays on roads outside the mapped water (green). The dotted line is the usual way.', 8500, async () => { map.closePopup(); await pointAt('[data-route]'); showRoute(D.priority[0].location_id); }],
+  HAS_CHECK && ['Checked honestly', `${n('correctly_detected_flooding')} flooded points found, ${n('missed_flooding')} missed, ${n('false_positives')} false alarms on 36 reference points that were never used for tuning.`, 7000, async () => { $('routeBox').hidden = true; routeLayer.clearLayers(); routeFor = null; await pointAt('.tabs [data-tab="val"]'); openTab('val'); fitAll(); }],
+  ['Three languages', 'English, Russian and Uzbek: the switch is at the top right.', 4200, async () => { await pointAt('.lang'); }],
+].filter(Boolean);
+function demoCard(i) {
+  const [title, text, ms] = DEMO[i];
+  $('tour').hidden = false; $('tour').classList.add('demo');
+  $('tour').innerHTML = `<i class="bar" style="transform:scaleX(${i / DEMO.length})"></i><div class="step"><span class="pill">${i + 1} / ${DEMO.length}</span><span class="dots">${DEMO.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</span></div>
+    <h3>${title}</h3><p>${text}</p><div class="row"><button class="skip" data-demo="stop">Stop</button><button class="next" data-demo="next">Next</button></div>`;
+  requestAnimationFrame(() => { const b = $('tour').querySelector('.bar'); if (b) { b.style.transition = `transform ${ms}ms linear`; b.style.transform = `scaleX(${(i + 1) / DEMO.length})`; } });
+}
+async function demoStep(i) {
+  if (!demoOn) return;
+  if (i >= DEMO.length) return stopDemo(true);
+  demoAt = i; sleepers.forEach(clearTimeout); sleepers.length = 0; cancelAnimationFrame(demoRaf);
+  demoCard(i); DEMO[i][3]();
+  sleepers.push(setTimeout(() => demoStep(i + 1), DEMO[i][2]));
+}
+function startDemo() {
+  if (demoOn) return stopDemo(false);
+  demoOn = true; document.body.classList.add('demoing'); $('demoBtn').textContent = '■ Stop'; $('layersBox').hidden = true; map.closePopup(); demoStep(0);
+}
+function stopDemo(finished) {
+  demoOn = false; sleepers.forEach(clearTimeout); sleepers.length = 0; cancelAnimationFrame(demoRaf); map.stop(); map.closePopup();
+  document.body.classList.remove('demoing'); $('demoBtn').textContent = '▶ Show me how it works';
+  $('routeBox').hidden = true; routeLayer.clearLayers(); routeFor = null; $('tour').classList.remove('demo'); hand.hidden = true; $('layersBox').hidden = true;
+  document.querySelectorAll('.demo-spot').forEach(x => x.classList.remove('demo-spot'));
+  layersOn(['unc', 'weak', 'crop'], false); openTab('ov'); fitAll(0.9);
+  if (!finished) { $('tour').hidden = true; return; }
+  $('tour').hidden = false;
+  $('tour').innerHTML = `<h3>That is Mirob</h3><p>Now try it yourself: click any point, open a place, or switch the language at the top.</p><div class="row"><button class="skip" data-demo="again">Play again</button><button class="next" data-demo="close">Explore</button></div>`;
+}
+$('demoBtn').onclick = startDemo;
+$('tour').addEventListener('click', (e) => { const a = e.target.closest('[data-demo]'); if (!a) return; e.stopPropagation();
+  ({ stop: () => stopDemo(false), next: () => demoStep(demoAt + 1), again: () => { $('tour').hidden = true; startDemo(); }, close: () => { $('tour').hidden = true; } })[a.dataset.demo](); });
+// the visitor takes over as soon as they touch the map
+['mousedown', 'touchstart', 'wheel'].forEach((ev) => $('map').addEventListener(ev, (e) => { if (demoOn && e.isTrusted) stopDemo(false); }, { passive: true }));
+if (hash === 'demo') setTimeout(startDemo, 900);
+
 let tourDone = false; try { tourDone = localStorage.getItem('tourDone') === '1'; } catch (e) {}
 // the tour no longer opens by itself; the map explains itself with the legend and the tabs

@@ -220,6 +220,38 @@ W = {
         ("Радар Copernicus Sentinel#A (# апр и # мая #, одна орбита), EC JRC Global Surface Water, ESA WorldCover #, дороги OpenStreetMap, опорные точки Sentinel#. Содержит изменённые данные Copernicus Sentinel [#].",
          "Copernicus Sentinel#A radari (# apr va # may #, bir xil orbita), EC JRC Global Surface Water, ESA WorldCover #, OpenStreetMap yoʻllari, Sentinel# tayanch nuqtalari. Oʻzgartirilgan Copernicus Sentinel maʼlumotlarini oʻz ichiga oladi [#]."),
 
+
+    # ---- one-button demo
+    "▶ Show me how it works": ("▶ Показать, как это работает", "▶ Qanday ishlashini koʻrsat"), "■ Stop": ("■ Стоп", "■ Toʻxtatish"), "Stop": ("Стоп", "Toʻxtatish"),
+    "The site shows by itself what it can do": ("Сайт сам покажет, что он умеет", "Sayt nimalar qila olishini oʻzi koʻrsatadi"),
+    "Real Sentinel# radar, # Apr #. Bright is land, dark is water.": ("Настоящий радар Sentinel#, # апр #. Светлое — суша, тёмное — вода.", "Haqiqiy Sentinel# radari, # apr #. Yorugʻ — quruqlik, qora — suv."),
+    "Real Sentinel# radar, # Aug #. Bright is land, dark is water.": ("Настоящий радар Sentinel#, # авг #. Светлое — суша, тёмное — вода.", "Haqiqiy Sentinel# radari, # avg #. Yorugʻ — quruqlik, qora — suv."),
+    "The same area on # May #. New dark zones are water.": ("Тот же район # мая #. Новые тёмные зоны — вода.", "Oʻsha hudud # may # da. Yangi qora hududlar — suv."),
+    "The same area on # Aug #. New dark zones are water.": ("Тот же район # авг #. Новые тёмные зоны — вода.", "Oʻsha hudud # avg # da. Yangi qora hududlar — suv."),
+    "This button puts the two images side by side. Drag the divider to compare them yourself.": ("Эта кнопка ставит два снимка рядом. Двигайте разделитель и сравнивайте сами.", "Bu tugma ikki tasvirni yonma-yon qoʻyadi. Ajratgichni surib, oʻzingiz solishtiring."),
+    "The flood map": ("Карта затопления", "Toshqin xaritasi"),
+    "Blue is new water: # ha. Older water, such as rivers and the reservoir, is taken out.": ("Синее — новая вода: # га. Старая вода, например реки и водохранилище, убрана.", "Koʻk — yangi suv: # ga. Avvalgi suv, masalan daryolar va suv ombori, olib tashlangan."),
+    "Three levels. Only the confident one is counted; # ha of probable water and # ha of weak signal are shown but left out. Click a level to see it.":
+        ("Три уровня. В подсчёт идёт только «уверенно»; # га вероятной воды и # га слабого сигнала показаны, но не считаются. Нажмите на уровень, чтобы увидеть его.",
+         "Uch daraja. Faqat «ishonchli» hisobga olinadi; # ga ehtimoliy suv va # ga kuchsiz signal koʻrsatiladi, lekin hisoblanmaydi. Koʻrish uchun darajani bosing."),
+    "Ask any point why": ("Спросите любую точку «почему»", "Istalgan nuqtadan «nega» deb soʻrang"),
+    "Click anywhere on the map: it shows the radar signal before and after, and why the point was or was not marked.": ("Нажмите в любом месте карты: она покажет сигнал радара до и после и объяснит, почему точка отмечена или нет.", "Xaritaning istalgan joyini bosing: u radar signalini oldin va keyin koʻrsatadi hamda nuqta nega belgilangan yoki belgilanmaganini tushuntiradi."),
+    "Roads and fields in the water": ("Дороги и поля в воде", "Suv ostidagi yoʻllar va dalalar"),
+    "Red lines are roads cut at the water edge: # km drivable. The Layers button adds cropland: # ha. Potentially exposed, not confirmed damage.":
+        ("Красные линии — дороги, обрезанные по кромке воды: # км проезжих. Кнопка «Слои» добавляет пашню: # га. Потенциально затронуто, ущерб не подтверждён.",
+         "Qizil chiziqlar — suv chetidan kesilgan yoʻllar: # km avtomobil yoʻli. «Qatlamlar» tugmasi ekin maydonini qoʻshadi: # ga. Xavf ostida boʻlishi mumkin, zarar tasdiqlanmagan."),
+    "This tab lists # places ranked for a field team, each with a reason and coordinates.": ("На этой вкладке # мест, ранжированных для выездной группы; у каждого причина и координаты.", "Bu varaqda dala guruhi uchun tartiblangan # ta joy bor; har birining sababi va koordinatalari bor."),
+    "Open a place": ("Откройте место", "Joyni oching"),
+    "Click a place in the list: the map flies there and explains why it is listed.": ("Нажмите на место в списке: карта перелетит туда и объяснит, почему оно в списке.", "Roʻyxatdagi joyni bosing: xarita oʻsha yerga uchib boradi va nega roʻyxatda ekanini tushuntiradi."),
+    "Route on dry roads": ("Маршрут по сухим дорогам", "Quruq yoʻllar boʻylab marshrut"),
+    "This link draws a way that stays on roads outside the mapped water (green). The dotted line is the usual way.": ("Эта ссылка рисует путь по дорогам вне воды (зелёный). Пунктир — обычный путь.", "Bu havola suvdan tashqaridagi yoʻllar boʻylab yoʻlni chizadi (yashil). Nuqtali chiziq — odatdagi yoʻl."),
+    "Checked honestly": ("Проверено честно", "Halol tekshirilgan"),
+    "# flooded points found, # missed, # false alarms on # reference points that were never used for tuning.": ("# затопленных точек найдено, # пропущено, # ложных тревог на # опорных точках, которые не использовались для настройки.", "# ta suv bosgan nuqta topildi, # tasi oʻtkazib yuborildi, # ta yolgʻon signal — sozlashda ishlatilmagan # ta tayanch nuqtada."),
+    "Three languages": ("Три языка", "Uch til"),
+    "English, Russian and Uzbek: the switch is at the top right.": ("Английский, русский и узбекский: переключатель справа вверху.", "Ingliz, rus va oʻzbek: almashtirgich yuqori oʻngda."),
+    "That is Mirob": ("Это Mirob", "Bu — Mirob"),
+    "Now try it yourself: click any point, open a place, or switch the language at the top.": ("Теперь попробуйте сами: нажмите на любую точку, откройте место или смените язык вверху.", "Endi oʻzingiz sinab koʻring: istalgan nuqtani bosing, joyni oching yoki yuqorida tilni almashtiring."),
+    "Play again": ("Ещё раз", "Yana bir bor"), "Explore": ("Смотреть самому", "Oʻzim koʻraman"),
     # ---- tour
     "Real radar images": ("Настоящие радарные снимки", "Haqiqiy radar tasvirlari"),
     "This is the satellite radar picture from # April #, before the dam broke. Bright is land, dark is water.":
