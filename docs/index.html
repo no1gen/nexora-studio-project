@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="base.css?v=13">
-<link rel="stylesheet" href="landing.css?v=13">
+<link rel="stylesheet" href="base.css?v=15">
+<link rel="stylesheet" href="landing.css?v=15">
 </head>
 <body class="landing">
 <header class="nav top" id="nav">
@@ -141,41 +141,24 @@
     </div>
   </section>
 
-  <!-- ============ film band ============ -->
+  <!-- ============ ending: one film, one line, one button ============ -->
   <section class="band" id="band">
     <video autoplay muted loop playsinline preload="none" poster="video/canal.jpg" aria-hidden="true"><source src="video/canal.mp4" type="video/mp4"></video>
-    <div class="reveal">
-      <blockquote>A mirob is the one who knows where the water flows.</blockquote>
-      <p class="mono">Central Asian word for the village water master · illustrative AI-generated film</p>
+    <div class="reveal" data-stagger>
+      <blockquote>A mirob knows where the water flows.</blockquote>
+      <p class="band-sub">Now you can too.</p>
+      <a class="btn big" href="dashboard.html" target="_blank" rel="noopener">Open the flood map <span class="arr" aria-hidden="true">→</span></a>
     </div>
-  </section>
-
-  <!-- ============ 7. the tool itself ============ -->
-  <section class="toolwrap" id="tool">
-    <div class="tool-head reveal">
-      <div>
-        <p class="mono kicker">The tool</p>
-        <h2>Now use it yourself</h2>
-        <p>Switch between the flood map and the raw radar. Click any point to see why it was, or was not, marked as water. The map opens in its own window.</p>
-      </div>
-      <a class="btn" href="dashboard.html" target="_blank" rel="noopener">Open the flood map <span class="arr" aria-hidden="true">→</span></a>
-    </div>
-    <a class="embed reveal" href="dashboard.html" target="_blank" rel="noopener" aria-label="Open the flood map in a new window">
-      <div class="chrome mono" aria-hidden="true"><i></i><i></i><i></i><span>Mirob · Flood map</span></div>
-      <img src="landing/dashboard.webp" srcset="landing/dashboard.webp 1440w, landing/dashboard@2x.webp 2880w" sizes="(max-width: 1240px) 100vw, 1240px" alt="Screenshot of the Mirob flood map." width="1440" height="900" loading="lazy">
-      <span class="embed-go"><span class="btn">Open in a new window <span class="arr" aria-hidden="true">→</span></span></span>
-    </a>
   </section>
 </main>
 
 <footer>
-  <p><b>Mirob</b> by Nexora Studio · Uzspace Hackathon 2026 · Challenge 1: Flood Impact Analysis · <a href="https://github.com/no1gen/sardoba-flood-impact">Code and method on GitHub</a></p>
-  <p>A <i>mirob</i> is the person in a Central Asian village who shares out irrigation water and knows where it flows.</p>
-  <p>Contains modified Copernicus Sentinel data [2020] · ESA WorldCover 2020 · EC JRC Global Surface Water · OpenStreetMap contributors. Radar pictures on this page are the same data, noise-filtered and resampled for display; all measurements use the original 10 m grid.</p>
-  <p>AI disclosure: the two background films on this page (Higgsfield, Seedance 2.5) and the Mirob logo mark (Higgsfield, Recraft V4.1) were generated with AI. The films are illustrative and do not show the Sardoba event. No satellite image, map or number on this site is AI-generated.</p>
+  <p><b>Mirob</b> · Nexora Studio · Uzspace Hackathon 2026 · <a href="https://github.com/no1gen/sardoba-flood-impact">Code and method on GitHub</a></p>
+  <p>Contains modified Copernicus Sentinel data [2020] · ESA WorldCover 2020 · EC JRC Global Surface Water · OpenStreetMap contributors.</p>
+  <p>AI disclosure: the two background films (Higgsfield, Seedance 2.5) and the logo mark (Recraft V4.1) are AI-generated and illustrative. No satellite image, map or number on this site is AI-generated.</p>
 </footer>
 
 <script src="data.js"></script>
-<script src="landing.js?v=13"></script>
+<script src="landing.js?v=15"></script>
 </body>
 </html>

@@ -89,7 +89,7 @@
     // hero: film grows a little and the text lifts away
     if (!calm && y <= heroH) hero.style.setProperty('--h', (y / heroH).toFixed(3));
     // second film drifts a little slower than the page
-    if (!calm && y + vh > bandTop && y < bandTop + bandH) band.style.setProperty('--b', (((y + vh / 2) - (bandTop + bandH / 2)) / vh).toFixed(3));
+    if (!calm && y + vh > bandTop && y < bandTop + bandH) band.style.setProperty('--b', Math.max(-1, Math.min(1, ((y + vh / 2) - (bandTop + bandH / 2)) / vh)).toFixed(3));
     // story: s runs 0..4 with the scroll; each layer follows its own part of it
     if (y + vh < storyTop || y > storyEnd) return;
     const mid = y + vh / 2;
