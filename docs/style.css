@@ -132,3 +132,10 @@ body { background: var(--night); }
 @media (max-width: 980px) { #baseSw { top: 58px; right: 12px; } }
 
 .dim-tiles { filter: grayscale(.85) brightness(.62) contrast(1.2); }
+
+/* confidence levels */
+.fig .l small.rng { color: var(--ink-3); font-size: 11.5px; }
+.levels { display: grid; gap: 6px; margin: 8px 0; }
+.level { display: grid; grid-template-columns: auto 1fr auto auto; gap: 9px; align-items: center; text-align: left; background: var(--soft); border: 1px solid transparent; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; }
+.level:hover { border-color: var(--accent); }
+.level b { font-weight: 600; } .level small { color: var(--ink-2); font-size: 11.5px; min-width: 70px; text-align: right; }

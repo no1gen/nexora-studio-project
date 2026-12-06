@@ -20,6 +20,37 @@
   "flood_patches": 777,
   "priority_locations": 13,
   "uncertain_single_pol_ha": 896.7,
+  "confidence_levels_ha": {
+    "confident": 8954.9,
+    "probable": 896.7,
+    "weak_signal": 1825.5
+  },
+  "confidence_ranges": [
+    {
+      "scenario": "conservative",
+      "rule": "both channels fell by 4 dB and are dark afterwards",
+      "flooded_ha": 6363.5,
+      "cropland_ha": 3166.9,
+      "drivable_roads_km": 20.89,
+      "all_roads_km": 53.78
+    },
+    {
+      "scenario": "headline",
+      "rule": "both channels fell by 3 dB and are dark afterwards (confident level, the reported result)",
+      "flooded_ha": 8954.9,
+      "cropland_ha": 4554.8,
+      "drivable_roads_km": 28.22,
+      "all_roads_km": 71.14
+    },
+    {
+      "scenario": "upper",
+      "rule": "confident + probable + weak-signal levels together",
+      "flooded_ha": 11677.1,
+      "cropland_ha": 6257.7,
+      "drivable_roads_km": 35.18,
+      "all_roads_km": 88.65
+    }
+  ],
   "otsu_thresholds_db": {
     "post_vv_db": -12.02,
     "post_vh_db": -18.72,

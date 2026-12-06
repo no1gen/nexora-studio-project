@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const fmt = (v, d = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const RG = Object.fromEntries(D.run.confidence_ranges.map(r => [r.scenario, r])), LV = D.run.confidence_levels_ha;
 const pct = (a, b) => (100 * a / b).toFixed(1) + '%';
 
 $('brandName').textContent = BRAND.name;
@@ -45,7 +46,7 @@ const roadLayer = (drivable) => L.geoJSON(D.exposed_roads, { pane: 'vec', bubbli
   style: { color: css('--road'), weight: drivable ? 4 : 2, opacity: 1, dashArray: drivable ? null : '3 5' },
   onEachFeature: (f, l) => l.bindPopup(`<b>${esc(f.properties.highway)} road</b> ${esc(f.properties.ref || f.properties.name || '')}<br>${f.properties.exposed_km.toFixed(2)} km inside the water<br><span class="muted">${drivable ? 'Drivable' : 'Not a drivable class'} · estimate, road map is current, not 2020</span>`) });
 const LAY = {
-  flood: { name: 'New water', sw: '--water', on: true, layer: sharp('flood.png', 0.75, 'flood.geojson', { color: '#8cc8ff', weight: 0.7, opacity: 0.9, fillColor: css('--water'), fillOpacity: 0.7 }) },
+  flood: { name: 'New water, confident', sw: '--water', on: true, layer: sharp('flood.png', 0.75, 'flood.geojson', { color: '#8cc8ff', weight: 0.7, opacity: 0.9, fillColor: css('--water'), fillOpacity: 0.7 }) },
   crop: { name: 'Cropland in the water', sw: '--crop', on: false, layer: sharp('cropland_exposed.png', 0.9, 'flooded_cropland.geojson', { stroke: false, fillColor: css('--crop'), fillOpacity: 0.85 }) },
   roadsDrv: { name: 'Drivable roads in the water', sw: '--road', cls: 'line', on: true, layer: roadLayer(true) },
   roadsOther: { name: 'Tracks and paths in the water', sw: '', cls: 'dash', on: true, layer: roadLayer(false) },
@@ -55,7 +56,8 @@ const LAY = {
   aoi: { name: 'Study area', sw: '', cls: 'aoi', on: true, layer: L.geoJSON(D.aoi, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 2.2, fill: false, dashArray: '7 6' } }) },
   val: { name: '36 check points', sw: '--tp', cls: 'dot', on: false, more: true, layer: L.layerGroup(D.validation.map(v => (valM[v.point_id] = L.circleMarker([v.lat, v.lon], { pane: 'pts', bubblingMouseEvents: false, radius: 8, color: '#fff', weight: 2, fillColor: css(CAT[v.category][1]), fillOpacity: 1 })
       .bindPopup(`<b>${esc(v.point_id)}</b> · ${CAT[v.category][0]}<br>Reference: <b>${esc(v.suggested_label.replace('_', '-'))}</b> · Our map: <b>${esc(v.model_output.replace('_', '-'))}</b><br><span class="muted">Signal change VV ${v.d_vv_db} dB · VH ${v.d_vh_db} dB</span>`)))) },
-  unc: { name: 'Unsure zones', sw: '--unc', on: false, more: true, layer: img('uncertain.png', 0.9) },
+  unc: { name: 'Probable water, not counted', sw: '--unc', on: false, layer: img('uncertain.png', 0.9) },
+  weak: { name: 'Weak signal, not counted', sw: '--weak', on: false, layer: img('weak.png', 0.85) },
   roadsAll: { name: 'Main road network', sw: '--ink-2', cls: 'line', on: false, more: true, layer: L.geoJSON(D.all_roads, { pane: 'vec', interactive: false, style: { color: '#ffffff', weight: 1.5, opacity: .85 } }) },
 };
 const VIEWS = { flood: 'Flood map', pre: 'Before', post: 'After', swipe: 'Compare' };
@@ -134,7 +136,8 @@ function inspectHtml(s, lat, lon) {
   let verdict, why;
   if (s.flags & 1) { verdict = ['Likely new water', '--water', '#fff']; why = `The radar signal fell by more than ${Math.abs(P.drop_db)} dB in both channels and is as dark as water afterwards.`; }
   else if (s.flags & 2) { verdict = ['Water that was already there', '--perm', '#fff']; why = 'River, canal or reservoir on the permanent water map. Not counted as flooding.'; }
-  else if (s.flags & 8) { verdict = ['Unsure, not counted', '--unc', '#231c00']; why = 'Only one of the two radar channels looks like water. It could be a wet irrigated field.'; }
+  else if (s.flags & 8) { verdict = ['Probable water, not counted', '--unc', '#231c00']; why = 'Only one of the two radar channels looks like water. It could be shallow water or a wet irrigated field. Worth a field check.'; }
+  else if (s.flags & 32) { verdict = ['Weak signal, not counted', '--weak', '#06223f']; why = `Both channels fell, but by less than ${Math.abs(P.drop_db)} dB. Possibly shallow or draining water.`; }
   else { verdict = ['Not flooded', '--surface', 'var(--ink)'];
     why = !drop ? `The signal did not fall by ${Math.abs(P.drop_db)} dB in both channels.` : !dark ? 'The signal fell, but the surface is still too bright to be open water.' : `It passes the signal test but the patch is too small (under ${P.min_patch_px / 100} ha) or on a shoreline.`; }
   return `<div class="px"><span class="verdict" style="background:var(${verdict[1]});color:${verdict[2]}">${verdict[0]}</span><br>${why}
@@ -160,15 +163,18 @@ document.querySelector('.tabs').onclick = (e) => { const b = e.target.closest('b
 const V = D.validation_report;
 const bars = (rows, max, col) => `<div class="bars">${rows.map(([k, sub, v, txt]) => `<span>${k}${sub ? ` <small>${sub}</small>` : ''}</span><div class="track"><b style="width:${Math.max(1, 100 * v / max)}%;background:${col(sub)}"></b></div><span class="num">${txt}</span>`).join('')}</div>`;
 const FIG = [
-  ['New water', `${pct(S.likely_newly_flooded_area, D.run.aoi_ha)} of the study area`, S.likely_newly_flooded_area, 'ha', 0, false],
-  ['Cropland in the water', `${pct(S.potentially_exposed_cropland, TOT.cropland_ha)} of all cropland here`, S.potentially_exposed_cropland, 'ha', 0, false],
-  ['Drivable roads in the water', `${pct(S.potentially_exposed_drivable_roads, TOT.roads_drivable_km)} of drivable roads`, S.potentially_exposed_drivable_roads, 'km', 1, true],
-  ['All mapped roads in the water', `${pct(S.potentially_exposed_all_roads, TOT.roads_all_km)}, includes field tracks and paths`, S.potentially_exposed_all_roads, 'km', 1, true],
+  ['New water', `${pct(S.likely_newly_flooded_area, D.run.aoi_ha)} of the study area`, S.likely_newly_flooded_area, 'ha', 0, false, 'flooded_ha'],
+  ['Cropland in the water', `${pct(S.potentially_exposed_cropland, TOT.cropland_ha)} of all cropland here`, S.potentially_exposed_cropland, 'ha', 0, false, 'cropland_ha'],
+  ['Drivable roads in the water', `${pct(S.potentially_exposed_drivable_roads, TOT.roads_drivable_km)} of drivable roads`, S.potentially_exposed_drivable_roads, 'km', 1, true, 'drivable_roads_km'],
+  ['All mapped roads in the water', `${pct(S.potentially_exposed_all_roads, TOT.roads_all_km)}, includes field tracks and paths`, S.potentially_exposed_all_roads, 'km', 1, true, 'all_roads_km'],
 ];
 const rdRows = D.roads_by_class.filter(r => r.exposed_km >= 0.05).map(r => [esc(r.highway.replace('_', ' ')), r.is_drivable ? '' : 'not drivable', r.exposed_km, `${r.exposed_km.toFixed(1)} km`]);
 const lcRows = D.landcover.filter(r => r.flooded_ha >= 5).map(r => [esc(r.name), '', r.flooded_ha, `${fmt(r.flooded_ha)} ha`]);
 $('ov').innerHTML = `<h2>What the flood reached</h2>
-  <div class="figs">${FIG.map(([l, sub, v, u, d, est]) => `<div class="fig"><div class="v num">${fmt(v, d)}<span>${u}</span></div><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small></div></div>`).join('')}</div>
+  <div class="figs">${FIG.map(([l, sub, v, u, d, est, key]) => `<div class="fig"><div class="v num">${fmt(v, d)}<span>${u}</span></div><div class="l">${l}${est ? '<span class="est">estimate</span>' : ''}<small>${sub}</small><small class="rng num">range ${fmt(RG.conservative[key], d)} – ${fmt(RG.upper[key], d)} ${u}</small></div></div>`).join('')}</div>
+  <h2>How sure the map is</h2>
+  <div class="levels">${[['flood', 'Confident', LV.confident, 'counted'], ['unc', 'Probable', LV.probable, 'not counted'], ['weak', 'Weak signal', LV.weak_signal, 'not counted']].map(([k, name, ha, tag]) => `<button class="level" data-level="${k}">${sw(k)}<b>${name}</b><span class="num">${fmt(ha)} ha</span><small>${tag}</small></button>`).join('')}</div>
+  <p class="muted">Only the confident level is in the numbers above. The range runs from a stricter rule (−4 dB) to all three levels together. Click a level to show it on the map.</p>
   <div class="callout"><b>Potentially exposed</b>, not confirmed damage. Road figures are estimates: the road map is current, not from May 2020.</div>
   <h2>Roads in the water</h2>${bars(rdRows, rdRows[0][2], (sub) => sub ? 'var(--line-2)' : 'var(--road)')}
   <h2>New water by land type</h2>${bars(lcRows, lcRows[0][2], () => 'var(--water)')}
@@ -186,6 +192,7 @@ $('val').innerHTML = `<h2>Checked against 36 reference points</h2>
     <span class="rh">Really water</span><div class="cell"><b style="color:var(--tp)">${n('correctly_detected_flooding')}</b><span>found</span></div><div class="cell"><b style="color:var(--fn)">${n('missed_flooding')}</b><span>missed</span></div>
     <span class="rh">Really dry</span><div class="cell"><b style="color:var(--fp)">${n('false_positives')}</b><span>false alarms</span></div><div class="cell"><b>${n('correctly_non_flooded')}</b><span>correct</span></div></div>
   <p class="muted">${n('uncertain_cases')} more points are unsure in the reference itself.</p>
+  <p class="muted">Of the ${n('missed_flooding')} missed points, ${V.confidence_levels_at_points.missed_flooding.probable || 0} lies in the probable level and ${V.confidence_levels_at_points.missed_flooding.weak_signal || 0} in the weak-signal level; ${V.confidence_levels_at_points.missed_flooding.none || 0} show no radar sign of water at all. No dry reference point falls in either lower level.</p>
   <div class="scores">${[['accuracy', 'accuracy'], ['precision', 'precision'], ['recall', 'recall'], ['f1', 'F1']].map(([k, label]) => `<div class="card"><b>${V.sample_scores_on_labelled_points[k].toFixed(2)}</b><span>${label}</span></div>`).join('')}</div>
   <div class="callout">A check of 36 points, <b>not an accuracy score for the whole map</b>. Settings were chosen on 10 separate training points; nothing was adjusted to these 36.</div>
   <h2>Every point</h2><table><tr><th>Point</th><th>Reference</th><th>Our map</th></tr>
@@ -198,7 +205,7 @@ $('mth').innerHTML = `<h2>How new water is found</h2>
     <li><b>Clean the images.</b> A speckle filter (Lee, ${P.lee_window}×${P.lee_window} pixels) removes radar noise.</li>
     <li><b>Find where the signal fell.</b> After minus before must be ${P.drop_db} dB or lower, meaning the signal lost at least half its power.</li>
     <li><b>Check it looks like water now.</b> After the breach: VV ≤ ${P.post_vv_max_db} dB and VH ≤ ${P.post_vh_max_db} dB.</li>
-    <li><b>Both radar channels must agree.</b> Wet irrigated soil can fool one channel. If only one agrees, the place is marked "unsure" and not counted.</li>
+    <li><b>Both radar channels must agree.</b> Wet irrigated soil can fool one channel. If only one agrees, the place is marked "probable" and not counted.</li>
     <li><b>Remove old water.</b> Rivers, canals and the reservoir are taken out. The reservoir lost water, so its signal rose: step 2 never counts it.</li>
     <li><b>Drop tiny patches</b> under ${P.min_patch_px / 100} ha.</li>
     <li><b>Overlay.</b> Put the water on the cropland map and cut the roads at the water edge. Areas and lengths are measured in metres (${esc(D.run.crs)}).</li></ol>
@@ -214,6 +221,8 @@ $('mth').innerHTML = `<h2>How new water is found</h2>
 
 $('side').addEventListener('click', (e) => {
   const p = e.target.closest('[data-prio]'), v = e.target.closest('[data-val]');
+  const lv = e.target.closest('[data-level]');
+  if (lv) { LAY[lv.dataset.level].on = true; state.view = 'flood'; apply(); }
   if (p) { show('prio'); const m = prioM[p.dataset.prio]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
   if (v) { show('val'); const m = valM[v.dataset.val]; map.flyTo(m.getLatLng(), 14, { duration: .6 }); m.openPopup(); }
 });

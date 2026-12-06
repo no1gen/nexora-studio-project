@@ -58,6 +58,14 @@ PERM_WATER_BUFFER_PX = 2
 MIN_PATCH_PX = 50
 MAX_HOLE_PX = 50
 
+# Confidence levels. The headline map (level 3) is the frozen method above. The two lower
+# levels and the range reuse settings that already existed before the 36-point check was
+# read (the single-channel "unsure" zones and the -2 / -4 dB ends of the sensitivity sweep).
+# They change how the result is REPORTED, not the method, and are never added to the totals.
+WEAK_DROP_DB = -2.0          # loosest value of the sensitivity sweep
+CONSERVATIVE_DROP_DB = -4.0  # strictest value of the sensitivity sweep
+TIERS = {3: "confident", 2: "probable", 1: "weak_signal", 0: "none"}
+
 MAJOR_ROADS = ["motorway", "trunk", "primary", "secondary", "tertiary"]
 WORLDCOVER_CLASSES = {
     10: "Tree cover", 20: "Shrubland", 30: "Grassland", 40: "Cropland", 50: "Built-up",
@@ -200,6 +208,44 @@ def detect_flood(drop_db: float = DROP_DB, post_vv_max: float = POST_VV_MAX_DB, 
     return dict(p, flood=flood, single_pol=single_pol)
 
 
+def confidence_tiers(res: dict) -> np.ndarray:
+    """One raster with a confidence level per pixel.
+
+    3 confident   = the flood map itself: both channels fell by 3 dB and are dark afterwards.
+    2 probable    = only one of the two channels passes that test (patches of 2 ha or more).
+    1 weak signal = both channels fell by 2 to 3 dB and are dark afterwards.
+    0 none.
+    Levels 1 and 2 are places worth a second look. They are not counted as flooded.
+    """
+    weak = detect_flood(drop_db=WEAK_DROP_DB)["flood"]
+    tier = np.zeros(res["flood"].shape, dtype="uint8")
+    tier[weak] = 1
+    tier[res["single_pol"]] = 2
+    tier[res["flood"]] = 3
+    return tier
+
+
+def exposure_of(mask: np.ndarray, res: dict, cropland: np.ndarray) -> dict:
+    """The four required numbers for any water mask (same definitions as four_numbers)."""
+    roads = exposed_roads(polygonize(mask, res["transform"]), res["aoi"])
+    return dict(
+        flooded_ha=round(float(mask.sum() * PIXEL_HA), 1),
+        cropland_ha=round(float((mask & (cropland == 1)).sum() * PIXEL_HA), 1),
+        drivable_roads_km=round(float(roads.loc[roads["is_drivable"], "geometry"].length.sum() / 1000.0), 2),
+        all_roads_km=round(float(roads.geometry.length.sum() / 1000.0), 2),
+    )
+
+
+def confidence_ranges(res: dict, tier: np.ndarray, cropland: np.ndarray) -> pd.DataFrame:
+    """Lower bound, headline and upper bound of the four numbers."""
+    scenarios = [
+        ("conservative", f"both channels fell by {abs(CONSERVATIVE_DROP_DB):.0f} dB and are dark afterwards", detect_flood(drop_db=CONSERVATIVE_DROP_DB)["flood"]),
+        ("headline", f"both channels fell by {abs(DROP_DB):.0f} dB and are dark afterwards (confident level, the reported result)", res["flood"]),
+        ("upper", "confident + probable + weak-signal levels together", tier >= 1),
+    ]
+    return pd.DataFrame([dict(scenario=name, rule=rule, **exposure_of(mask, res, cropland)) for name, rule, mask in scenarios])
+
+
 # --------------------------------------------------------------------------
 # Step 2 - exposure
 # --------------------------------------------------------------------------
@@ -231,7 +277,7 @@ def roads_by_class(roads_exposed: gpd.GeoDataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 # Step 3 - 36-point sample check
 # --------------------------------------------------------------------------
-def validate(flood: np.ndarray, transform, d_vv: np.ndarray, d_vh: np.ndarray) -> pd.DataFrame:
+def validate(flood: np.ndarray, transform, d_vv: np.ndarray, d_vh: np.ndarray, tier: np.ndarray | None = None) -> pd.DataFrame:
     points = gpd.read_file(PACK / "05_validation" / "validation_points.gpkg").to_crs(CRS)
     rows = []
     for _, p in points.iterrows():
@@ -246,6 +292,7 @@ def validate(flood: np.ndarray, transform, d_vv: np.ndarray, d_vh: np.ndarray) -
             category = "false_positives" if model == "flooded" else "correctly_non_flooded"
         rows.append(dict(
             point_id=p["point_id"], suggested_label=ref, model_output=model, category=category,
+            confidence_level="n/a" if tier is None else TIERS[int(tier[r, c])],
             stratum=p["stratum"], lat=round(p["lat"], 6), lon=round(p["lon"], 6),
             d_vv_db=round(float(d_vv[r, c]), 2), d_vh_db=round(float(d_vh[r, c]), 2),
             s2_pre_mndwi=p["s2_pre_mndwi"], s2_post_mndwi=p["s2_post_mndwi"],
@@ -557,11 +604,28 @@ def main() -> None:
     drivable_km = numbers["potentially_exposed_drivable_roads"]["value"]
     all_km = numbers["potentially_exposed_all_roads"]["value"]
 
-    val = validate(flood, t, res["d_vv"], res["d_vh"])
+    # Confidence levels and the range of the four numbers (reporting only; the flood map is unchanged).
+    tier = confidence_tiers(res)
+    profile = dict(res["profile"], dtype="uint8", count=1, nodata=255, compress="deflate")
+    with rasterio.open(OUT / "flood_confidence.tif", "w", **profile) as dst:
+        dst.write(np.where(res["in_aoi"], tier, 255).astype("uint8"), 1)
+        dst.update_tags(levels="3 confident (counted), 2 probable, 1 weak signal, 0 none, 255 outside the pilot area")
+    ranges = confidence_ranges(res, tier, cropland)
+    ranges.to_csv(OUT / "confidence_ranges.csv", index=False)
+    tier_ha = {TIERS[k]: round(float(((tier == k) & res["in_aoi"]).sum() * PIXEL_HA), 1) for k in (3, 2, 1)}
+
+    val = validate(flood, t, res["d_vv"], res["d_vh"], tier)
     val.to_csv(OUT / "validation_results.csv", index=False)
     counts = val["category"].value_counts().to_dict()
     assert len(val) == 36 and sum(counts.values()) == 36
     report = validation_report(val)
+    # Where the lower confidence levels fall on the 36 points. Reported both ways: how many
+    # missed flooded points they would explain, and how many dry points they would wrongly mark.
+    level_at = lambda cat: val.loc[val["category"] == cat, "confidence_level"].value_counts().to_dict()
+    report["confidence_levels_at_points"] = dict(
+        missed_flooding=level_at("missed_flooding"), correctly_non_flooded=level_at("correctly_non_flooded"),
+        uncertain_cases=level_at("uncertain_cases"),
+        how_to_read="Only the confident level is the map answer. This table is information, not a second score; nothing was adjusted to it.")
 
     landcover = landcover_breakdown(flood, worldcover, res["in_aoi"])
     landcover.to_csv(OUT / "flood_by_landcover.csv", index=False)
@@ -594,6 +658,7 @@ def main() -> None:
                         min_patch_px=MIN_PATCH_PX, max_hole_px=MAX_HOLE_PX),
         flood_patches=int(len(flood_polys)), priority_locations=int(len(prio)),
         uncertain_single_pol_ha=round(float(res["single_pol"].sum() * PIXEL_HA), 1),
+        confidence_levels_ha=tier_ha, confidence_ranges=ranges.to_dict("records"),
         otsu_thresholds_db=res["otsu"],
         totals_in_aoi=dict(
             cropland_ha=round(float(((cropland == 1) & res["in_aoi"]).sum() * PIXEL_HA), 1),
@@ -629,6 +694,8 @@ def main() -> None:
     print(summary[["metric", "value", "unit"]].to_string(index=False))
     print("\nCross-checks of the four numbers:", checks)
     print("\nSample check on the 36 validation points:", json.dumps({k: report[k] for k in ("categories", "confusion_matrix_labelled_points", "uncertain_reference_points", "sample_scores_on_labelled_points")}, indent=1))
+    print("\nConfidence levels (ha):", tier_ha, "\n", ranges.drop(columns="rule").to_string(index=False))
+    print("Confidence level at the 36 points:", report["confidence_levels_at_points"])
     print("\nOtsu thresholds (dB):", res["otsu"])
     print("\nDevelopment points:\n", dev.to_string(index=False))
     print("\nThreshold options scored on the 10 development points only:\n", options.to_string(index=False))

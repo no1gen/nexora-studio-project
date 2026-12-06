@@ -92,6 +92,20 @@
       }
     ]
   },
+  "confidence_levels_at_points": {
+    "missed_flooding": {
+      "none": 3,
+      "probable": 1,
+      "weak_signal": 1
+    },
+    "correctly_non_flooded": {
+      "none": 14
+    },
+    "uncertain_cases": {
+      "none": 8
+    },
+    "how_to_read": "Only the confident level is the map answer. This table is information, not a second score; nothing was adjusted to it."
+  },
   "parameters_used": {
     "lee_window": 5,
     "lee_enl": 4.4,

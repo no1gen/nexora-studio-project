@@ -12,7 +12,7 @@
   --accent: #c2491f;        /* links, buttons, current tab: burnt orange; blue is kept for water */
   --accent-dark: #9c3814;
   --accent-soft: #fbe9e1;
-  --water: #1e90ff; --crop: #a4d400; --perm: #2654c4; --unc: #f2c200; --road: #e5262b; --brand: #d2542a;
+  --water: #1e90ff; --crop: #a4d400; --perm: #2654c4; --unc: #f2c200; --weak: #96cdff; --road: #e5262b; --brand: #d2542a;
   --tp: #1f9d55; --fn: #e5262b; --fp: #b833c9; --tn: #8a94a6; --un: #d9a400;
   --radius: 10px;
   --night: #0c1014; --night-2: #151b22; --night-line: rgba(255, 255, 255, .14); --night-ink: #eef2f5; --night-ink-2: #a9b4bf;

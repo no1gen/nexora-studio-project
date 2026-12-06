@@ -83,7 +83,7 @@ DB_MIN, DB_RANGE = -35.0, 40.0  # inspector bytes cover -35..+5 dB in 0.157 dB s
 def save_inspector(res: dict, cropland: np.ndarray, worldcover: np.ndarray) -> dict:
     """Pack filtered backscatter and class flags into one RGB PNG for the click-to-inspect tool.
 
-    Top half:    R = pre VV, G = post VV, B = flags (1 flood, 2 permanent water, 4 cropland, 8 uncertain, 16 in AOI)
+    Top half:    R = pre VV, G = post VV, B = flags (1 flood, 2 permanent water, 4 cropland, 8 probable, 16 in AOI, 32 weak signal)
     Bottom half: R = pre VH, G = post VH, B = ESA WorldCover class
     Sampled at about 20 m. Values are the Lee-filtered dB used by the pipeline.
     """
@@ -97,7 +97,7 @@ def save_inspector(res: dict, cropland: np.ndarray, worldcover: np.ndarray) -> d
     def cat(a):
         return warp(a.astype("uint8"), t, Resampling.nearest, 0, scale=2, with_grid=True)[0]
 
-    flags = (res["flood"] * 1 + res["permanent"] * 2 + (cropland == 1) * 4 + res["single_pol"] * 8 + res["in_aoi"] * 16).astype("uint8")
+    flags = (res["flood"] * 1 + res["permanent"] * 2 + (cropland == 1) * 4 + res["single_pol"] * 8 + res["in_aoi"] * 16 + res["weak"] * 32).astype("uint8")
     pre_vv, grid = band(res["pre_vv"])
     top = np.dstack([pre_vv, band(res["post_vv"])[0], cat(flags)])
     bottom = np.dstack([band(res["pre_vh"])[0], band(res["post_vh"])[0], cat(worldcover)])
@@ -216,6 +216,7 @@ def main() -> None:
     LAYERS.mkdir(parents=True, exist_ok=True)
     geojson_files = export_geojson()
     res = fp.detect_flood()
+    res["weak"] = fp.confidence_tiers(res) == 1
     t = res["transform"]
     cropland, _, _ = fp.read_raster("04_exposure/cropland_mask_2020.tif")
     worldcover, _, _ = fp.read_raster("04_exposure/worldcover_2020_10m.tif")
@@ -230,6 +231,7 @@ def main() -> None:
     save_mask("cropland_exposed", res["flood"] & (cropland == 1), t, (190, 240, 0, 255))
     save_mask("permanent_water", res["permanent"], t, (38, 84, 196, 255))
     save_mask("uncertain", res["single_pol"], t, (255, 212, 0, 255))
+    save_mask("weak", res["weak"], t, (150, 205, 255, 255))
 
     def geojson(gdf: gpd.GeoDataFrame, simplify: float | None = None) -> dict:
         g = gdf.copy()
