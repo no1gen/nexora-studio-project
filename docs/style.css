@@ -157,3 +157,14 @@ body { background: var(--night); }
 #routeBox small { display: block; margin-top: 8px; color: var(--ink-2); font-size: 11.5px; line-height: 1.4; }
 #routeBox .x { position: absolute; right: 8px; top: 6px; background: none; border: 0; font-size: 20px; line-height: 1; color: var(--ink-2); }
 #siteSw:empty { display: none; }
+
+/* phone: map buttons in two rows so they never overlap */
+@media (max-width: 760px) {
+  #views { max-width: calc(100% - 24px); overflow-x: auto; scrollbar-width: none; }
+  #baseSw { top: 58px; left: 12px; right: auto; }
+  #layersBtn { top: 58px; right: 12px; padding: 8px 12px; }
+  #layersBox { top: 100px; }
+  #routeBox, #tour { top: 104px; width: calc(100% - 24px); }
+  #siteNote { top: auto; bottom: 28px; white-space: normal; width: calc(100% - 24px); text-align: center; }
+  #legend { display: none; }
+}
